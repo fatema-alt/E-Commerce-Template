@@ -82,9 +82,12 @@ export const ModelName = {
   OrderIdempotencyKey: 'OrderIdempotencyKey',
   CmsDocument: 'CmsDocument',
   CmsVersion: 'CmsVersion',
+  CmsVersionDependency: 'CmsVersionDependency',
   CmsAuditEvent: 'CmsAuditEvent',
   CmsMediaAsset: 'CmsMediaAsset',
   CmsAssetReference: 'CmsAssetReference',
+  CmsConsumerCheckpoint: 'CmsConsumerCheckpoint',
+  CmsMediaCleanupJob: 'CmsMediaCleanupJob',
   CmsPublicationEvent: 'CmsPublicationEvent',
   ShopperAccount: 'ShopperAccount',
   ShopperSession: 'ShopperSession',
@@ -685,6 +688,15 @@ export const CmsVersionScalarFieldEnum = {
 export type CmsVersionScalarFieldEnum = (typeof CmsVersionScalarFieldEnum)[keyof typeof CmsVersionScalarFieldEnum]
 
 
+export const CmsVersionDependencyScalarFieldEnum = {
+  ownerVersionId: 'ownerVersionId',
+  targetVersionId: 'targetVersionId',
+  relation: 'relation'
+} as const
+
+export type CmsVersionDependencyScalarFieldEnum = (typeof CmsVersionDependencyScalarFieldEnum)[keyof typeof CmsVersionDependencyScalarFieldEnum]
+
+
 export const CmsAuditEventScalarFieldEnum = {
   id: 'id',
   documentId: 'documentId',
@@ -722,6 +734,27 @@ export const CmsAssetReferenceScalarFieldEnum = {
 } as const
 
 export type CmsAssetReferenceScalarFieldEnum = (typeof CmsAssetReferenceScalarFieldEnum)[keyof typeof CmsAssetReferenceScalarFieldEnum]
+
+
+export const CmsConsumerCheckpointScalarFieldEnum = {
+  consumer: 'consumer',
+  sequence: 'sequence',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CmsConsumerCheckpointScalarFieldEnum = (typeof CmsConsumerCheckpointScalarFieldEnum)[keyof typeof CmsConsumerCheckpointScalarFieldEnum]
+
+
+export const CmsMediaCleanupJobScalarFieldEnum = {
+  id: 'id',
+  storageKey: 'storageKey',
+  attempts: 'attempts',
+  nextAttemptAt: 'nextAttemptAt',
+  completedAt: 'completedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type CmsMediaCleanupJobScalarFieldEnum = (typeof CmsMediaCleanupJobScalarFieldEnum)[keyof typeof CmsMediaCleanupJobScalarFieldEnum]
 
 
 export const CmsPublicationEventScalarFieldEnum = {

@@ -148,7 +148,11 @@ export const CmsDocumentKind = {
   SITE_SETTINGS: 'SITE_SETTINGS',
   THEME: 'THEME',
   PAGE: 'PAGE',
-  NAVIGATION: 'NAVIGATION'
+  NAVIGATION: 'NAVIGATION',
+  BUILDER_TEMPLATE: 'BUILDER_TEMPLATE',
+  DESIGN_SYSTEM: 'DESIGN_SYSTEM',
+  BUILDER_LIBRARY: 'BUILDER_LIBRARY',
+  SITE_RELEASE: 'SITE_RELEASE'
 } as const
 
 export type CmsDocumentKind = (typeof CmsDocumentKind)[keyof typeof CmsDocumentKind]

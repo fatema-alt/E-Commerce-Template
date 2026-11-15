@@ -1,5 +1,6 @@
-import { unstable_rethrow } from "next/navigation";
+import { notFound, unstable_rethrow } from "next/navigation";
 import { cache } from "react";
+import { validateVisualDocument, type VisualDocument } from "@commerce/visual-document";
 import type { ContactSettings, RibbonSettings } from "./engagement";
 import type { TrackingSettings } from "./tracking";
 import {
@@ -31,7 +32,7 @@ export type Section = {
   };
   config: Record<string, unknown>;
 };
-export type CmsPage = {
+export type LegacyCmsPage = {
   title: string;
   seo?: {
     title?: string;
@@ -41,6 +42,7 @@ export type CmsPage = {
   };
   sections: Section[];
 };
+export type CmsPage = LegacyCmsPage | VisualDocument;
 export type Settings = {
   announcementRibbon?: RibbonSettings;
   contactWidget?: ContactSettings;
@@ -48,6 +50,7 @@ export type Settings = {
   homePageKey?: string;
   storeName?: string;
   tagline?: string;
+  description?: string;
   locale?: string;
   currency?: string;
   logoAssetId?: string;
@@ -70,20 +73,41 @@ export type Settings = {
 type Published<T> = { content: T; assets: Asset[]; version: number };
 const base = resolveApiBaseUrl();
 const keyPattern = /^[a-z0-9][a-z0-9_-]{0,63}$/;
+export class CmsUnavailableError extends Error {
+  constructor(public readonly reason: "http" | "timeout" | "network" | "invalid") {
+    super("Store content is temporarily unavailable");
+    this.name = "CmsUnavailableError";
+  }
+}
 export const published = cache(
   async <T>(kind: string, key: string): Promise<Published<T> | null> => {
-    if (!keyPattern.test(key)) return null;
+    if (!keyPattern.test(key)) throw new CmsUnavailableError("invalid");
+    let response: Response;
     try {
-      const response = await fetch(`${resolveApiBaseUrl()}/storefront/cms/${kind}/${key}`, {
+      response = await fetch(`${resolveApiBaseUrl()}/storefront/cms/${kind}/${key}`, {
         cache: "no-store",
         signal: AbortSignal.timeout(8000),
       });
-      if (response.status === 404) return null;
-      if (!response.ok) return null;
-      return await response.json().catch(() => null);
     } catch (err) {
       unstable_rethrow(err);
-      return null;
+      throw new CmsUnavailableError(err instanceof Error && ["TimeoutError", "AbortError"].includes(err.name) ? "timeout" : "network");
+    }
+    if (response.status === 404) return null;
+    if (response.status === 410 && kind === "PAGE") notFound();
+    if (!response.ok) throw new CmsUnavailableError("http");
+    try {
+      const data = await response.json();
+      if (!data || !Number.isInteger(data.version) || data.version < 1 ||
+          !data.content || typeof data.content !== "object" || Array.isArray(data.content) ||
+          !Array.isArray(data.assets) ||
+          (kind === "PAGE" && (typeof data.content.title !== "string" || (!Object.hasOwn(data.content, "format") && !Array.isArray(data.content.sections)))) ||
+          (kind === "NAVIGATION" && !Array.isArray(data.content.items))) throw new Error("Invalid published envelope");
+      if (kind === "PAGE" && Object.hasOwn(data.content, "format"))
+        data.content = validateVisualDocument(data.content);
+      return data;
+    } catch (err) {
+      unstable_rethrow(err);
+      throw new CmsUnavailableError("invalid");
     }
   },
 );
@@ -107,7 +131,6 @@ export const getCmsConfig = cache(async (): Promise<CmsConfig> => {
   ]);
   const settings = settingsDoc?.content ?? {};
   const tokens = {
-    ...themeDoc?.content,
     primary: fallbackConfig.theme.primary,
     background: fallbackConfig.theme.background,
     heading: fallbackConfig.theme.foreground,
@@ -118,6 +141,7 @@ export const getCmsConfig = cache(async (): Promise<CmsConfig> => {
     text: "#243B56",
     muted: "#60738A",
     secondary: "#00AEEF",
+    ...themeDoc?.content,
   };
   const menuKeys = [
     ...new Set(
@@ -142,7 +166,7 @@ export const getCmsConfig = cache(async (): Promise<CmsConfig> => {
   return {
     ...fallbackConfig,
     renderedAt: Date.now(),
-    siteName: fallbackConfig.siteName,
+    siteName: settings.storeName || fallbackConfig.siteName,
     announcement: settingsDoc
       ? settings.announcement?.enabled
         ? settings.announcement.text

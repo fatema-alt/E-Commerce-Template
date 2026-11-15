@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound, unstable_rethrow } from "next/navigation";
 import { getCmsPage } from "../../lib/cms";
-import { CmsSections } from "../../components/cms-sections";
+import { CmsPageContent } from "../../components/cms-page-content";
 type Props = { params: Promise<{ key: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   try {
@@ -27,10 +27,7 @@ async function Content({ params }: Props) {
   if (!page) notFound();
   return (
     <main id="main" className="cms-page">
-      <div className="container">
-        <h1>{page.content.title}</h1>
-      </div>
-      <CmsSections sections={page.content.sections} assets={page.assets} />
+      <CmsPageContent content={page.content} assets={page.assets} showTitle context={{ route: 'customPage', pageKey: (await params).key }} />
     </main>
   );
 }

@@ -1,0 +1,21 @@
+{
+  "name": "@commerce/visual-document",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./site": { "types": "./runtime/site.d.ts", "default": "./runtime/site.js" },
+    "./design": {
+      "types": "./runtime/design.d.ts",
+      "default": "./runtime/design.js"
+    },
+    ".": {
+      "types": "./runtime/index.d.ts",
+      "default": "./runtime/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "node --test tests/*.mjs"
+  }
+}

@@ -740,6 +740,10 @@ enum CmsDocumentKind {
   THEME
   PAGE
   NAVIGATION
+  BUILDER_TEMPLATE
+  DESIGN_SYSTEM
+  BUILDER_LIBRARY
+  SITE_RELEASE
 }
 
 enum CmsDocumentState {
@@ -780,6 +784,8 @@ model CmsVersion {
   schedules    CmsDocument[] @relation("CmsSchedule")
   assetReferences CmsAssetReference[]
   publicationEvents CmsPublicationEvent[]
+  dependencies CmsVersionDependency[] @relation("CmsDependencyOwner")
+  dependents CmsVersionDependency[] @relation("CmsDependencyTarget")
   version      Int
   content      Json
   contentHash  String
@@ -789,6 +795,17 @@ model CmsVersion {
   @@unique([id, documentId])
   @@index([documentId, createdAt])
   @@map("cms_versions")
+}
+
+model CmsVersionDependency {
+  ownerVersionId String
+  targetVersionId String
+  relation String
+  owner CmsVersion @relation("CmsDependencyOwner", fields: [ownerVersionId], references: [id], onDelete: Restrict)
+  target CmsVersion @relation("CmsDependencyTarget", fields: [targetVersionId], references: [id], onDelete: Restrict)
+  @@id([ownerVersionId, targetVersionId, relation])
+  @@index([targetVersionId])
+  @@map("cms_version_dependencies")
 }
 
 model CmsAuditEvent {
@@ -833,6 +850,24 @@ model CmsAssetReference {
 }
 
 // Durable publication history/change feed. A future cache worker consumes sequence.
+model CmsConsumerCheckpoint {
+  consumer String @id
+  sequence BigInt @default(0)
+  updatedAt DateTime @updatedAt
+  @@map("cms_consumer_checkpoints")
+}
+
+model CmsMediaCleanupJob {
+  id String @id @default(uuid())
+  storageKey String @unique
+  attempts Int @default(0)
+  nextAttemptAt DateTime @default(now())
+  completedAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([completedAt, nextAttemptAt])
+  @@map("cms_media_cleanup_jobs")
+}
+
 model CmsPublicationEvent {
   sequence BigInt @id @default(autoincrement())
   documentId String

@@ -3,6 +3,7 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  GoneException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { randomUUID } from 'node:crypto';
@@ -13,11 +14,22 @@ import {
   safeLink,
   validateCmsContent,
   validateCmsKey,
+  assertCmsDraftFormat,
+  assertCmsPublishable,
 } from './cms-validation.js';
+import { isVisualContent, safeUrl } from '@commerce/visual-document';
 import { CmsQueryDto } from './cms.dto.js';
+import { validateVisualPageKey } from './cms-visual.dto.js';
+import { assertVisualAssetCapabilities } from './cms-asset-capabilities.js';
+import { isSiteKind, legacyCmsKinds, releaseTargets } from './cms-site-policy.js';
+import { validateSiteRelease } from '@commerce/visual-document/site';
+import { validateCommerceBindings } from './cms-commerce-bindings.js';
 
 @Injectable()
 export class CmsService {
+  private siteScheduledPublisher?: (key: string) => Promise<string>;
+  registerSiteScheduledPublisher(publish: (key: string) => Promise<string>) { this.siteScheduledPublisher = publish; }
+  async validateVersionAssets(tx: Prisma.TransactionClient, content: unknown) { await validateCommerceBindings(tx, content); return this.assets(tx, content); }
   constructor(private readonly db: PrismaService) {}
   private async transaction<T>(
     work: (tx: Prisma.TransactionClient) => Promise<T>,
@@ -49,16 +61,33 @@ export class CmsService {
   private async assets(tx: Prisma.TransactionClient, content: unknown) {
     const ids = assetIds(content);
     if (!ids.length) return ids;
+    // Share a lock namespace with deletion. Sorted acquisition avoids deadlocks
+    // when documents reference the same assets in different orders.
+    for (const id of [...ids].sort()) {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'cms-asset:' + id}))`;
+      // Serializable transactions may have acquired their snapshot before
+      // waiting for the advisory lock. A row lock forces a serialization
+      // failure if deletion changed that row after the snapshot was taken.
+      await tx.$executeRaw`SELECT id FROM cms_media_assets WHERE id = ${id} FOR UPDATE`;
+    }
     const rows = await tx.cmsMediaAsset.findMany({
       where: { id: { in: ids }, deletedAt: null },
     });
     if (
       rows.length !== ids.length ||
-      rows.some((row) => !row.url || !safeLink(row.url))
+      rows.some(
+        (row) =>
+          !row.url ||
+          !safeLink(row.url) ||
+          ((isVisualContent(content) || (content as Record<string, unknown>)?.format === 'ds-mart-template') &&
+            (!safeUrl(row.url) ||
+              (row.thumbnailUrl && !safeUrl(row.thumbnailUrl)))),
+      )
     )
       throw new BadRequestException(
         'Content references unavailable media assets',
       );
+    assertVisualAssetCapabilities(content, rows);
     return ids;
   }
   private async event(
@@ -100,14 +129,31 @@ export class CmsService {
     content: unknown,
     expectedRevision: number,
     actorId: string,
+    options?: { restoreVisualVersion: number; restoreSiteVersion?: never } | { restoreSiteVersion: number; restoreVisualVersion?: never },
   ) {
-    const validated = validateCmsContent(kind, content);
+    const incoming = options ? undefined : validateCmsContent(kind, content);
+    if (kind === 'PAGE' && (options || isVisualContent(incoming)))
+      validateVisualPageKey(key);
     return this.transaction(async (tx) => {
       await this.lock(tx, kind, key);
       const current = await tx.cmsDocument.findUnique({
         where: { kind_key: { kind, key } },
       });
       this.assertRevision(current?.revision ?? 0, expectedRevision);
+      let validated = incoming!;
+      if (options) {
+        if ((!options.restoreSiteVersion && kind !== 'PAGE') || (options.restoreSiteVersion && !isSiteKind(kind)) || !current)
+          throw new NotFoundException('Visual document not found');
+        const source = await tx.cmsVersion.findFirst({
+          where: { documentId: current.id, version: options.restoreVisualVersion ?? options.restoreSiteVersion },
+        });
+        if (!source) throw new NotFoundException('Visual version not found');
+        if (kind === 'PAGE' && !isVisualContent(source.content))
+          throw new ConflictException(
+            'Document format conflict: visual PAGE required',
+          );
+        validated = validateCmsContent(kind, source.content);
+      }
       const document =
         current ??
         (await tx.cmsDocument.create({
@@ -118,6 +164,18 @@ export class CmsService {
         where: { documentId: document.id },
         orderBy: { version: 'desc' },
       });
+      if (kind === 'PAGE') {
+        if (latest) assertCmsDraftFormat(latest.content, validated);
+        if (
+          current?.publishedVersionId &&
+          current.publishedVersionId !== latest?.id
+        ) {
+          const publication = await tx.cmsVersion.findFirst({
+            where: { id: current.publishedVersionId, documentId: document.id },
+          });
+          if (publication) assertCmsDraftFormat(publication.content, validated);
+        }
+      }
       const version = await tx.cmsVersion.create({
         data: {
           documentId: document.id,
@@ -127,6 +185,11 @@ export class CmsService {
           createdBy: actorId,
         },
       });
+      if (kind === 'SITE_RELEASE') {
+        const release = validateSiteRelease(validated);
+        const dependencies = await releaseTargets(tx, release);
+        if (dependencies.length) await tx.cmsVersionDependency.createMany({ data: dependencies.map((target) => ({ ownerVersionId: version.id, targetVersionId: target.id, relation: target.id === release.designVersionId ? 'design' : 'template' })) });
+      }
       if (ids.length)
         await tx.cmsAssetReference.createMany({
           data: ids.map((assetId) => ({ assetId, versionId: version.id })),
@@ -144,6 +207,9 @@ export class CmsService {
         actorId,
         'DRAFT_SAVED',
         version.id,
+        options
+          ? { reason: 'restore', sourceVersion: options.restoreVisualVersion ?? options.restoreSiteVersion }
+          : undefined,
       );
       return {
         documentId: document.id,
@@ -177,7 +243,10 @@ export class CmsService {
         orderBy: { version: 'desc' },
       });
       if (!version) throw new NotFoundException('Version not found');
-      validateCmsContent(kind, version.content);
+      if (isVisualContent(version.content) && !versionNumber)
+        throw new BadRequestException('Visual publication requires an exact saved version');
+      assertCmsPublishable(kind, version.content);
+      await validateCommerceBindings(tx, version.content);
       await this.assets(tx, version.content);
       await tx.cmsDocument.update({
         where: { id: document.id },
@@ -239,7 +308,10 @@ export class CmsService {
         orderBy: { version: 'desc' },
       });
       if (!version) throw new NotFoundException('Version not found');
-      validateCmsContent(kind, version.content);
+      if (isVisualContent(version.content) && !versionNumber)
+        throw new BadRequestException('Visual scheduling requires an exact saved version');
+      assertCmsPublishable(kind, version.content);
+      await validateCommerceBindings(tx, version.content);
       await this.assets(tx, version.content);
       await tx.cmsDocument.update({
         where: { id: doc.id },
@@ -311,6 +383,8 @@ export class CmsService {
         where: { kind_key: { kind, key } },
       });
       if (!doc) throw new NotFoundException('CMS document not found');
+      if (isSiteKind(kind) && kind !== 'SITE_RELEASE' && await tx.cmsVersionDependency.count({ where: { target: { documentId: doc.id } } }))
+        throw new ConflictException('Retained site releases depend on this document. Change the release instead.');
       this.assertRevision(doc.revision, expectedRevision);
       await tx.cmsDocument.update({
         where: { id: doc.id },
@@ -366,8 +440,10 @@ export class CmsService {
     validateCmsKey(key);
     const doc = await this.db.cmsDocument.findUnique({
       where: { kind_key: { kind, key } },
-      include: { publication: true },
+      include: { publication: true, publications: { where: { versionId: { not: null } }, orderBy: { sequence: 'desc' }, take: 1, select: { version: { select: { content: true } } } } },
     });
+    if (kind === 'PAGE' && doc && !doc.publication && doc.publications?.[0]?.version?.content && isVisualContent(doc.publications[0].version.content))
+      throw new GoneException('Published page withdrawn');
     if (!doc || doc.state !== 'PUBLISHED' || !doc.publication)
       throw new NotFoundException('Published content not found');
     // Explicit projection: never send drafts, internal revisions, audit actors or schedules.
@@ -459,7 +535,7 @@ export class CmsService {
     return { items, total, page: query.page };
   }
   async list(query: CmsQueryDto) {
-    const where = query.kind ? { kind: query.kind } : {};
+    const where = query.kind ? { kind: query.kind } : { kind: { in: [...legacyCmsKinds] } };
     const [items, total] = await this.db.$transaction([
       this.db.cmsDocument.findMany({
         where,
@@ -524,6 +600,11 @@ export class CmsService {
     const results: { id: string; status: string; error?: string }[] = [];
     for (const item of due) {
       try {
+        if (item.kind === 'SITE_RELEASE') {
+          if (!this.siteScheduledPublisher) throw new BadRequestException('Site release publisher unavailable');
+          results.push({ id: item.id, status: await this.siteScheduledPublisher(item.key) });
+          continue;
+        }
         const status = await this.transaction(async (tx) => {
           await this.lock(tx, item.kind, item.key);
           const doc = await tx.cmsDocument.findUnique({
@@ -558,7 +639,8 @@ export class CmsService {
             );
             return 'REVOKED';
           }
-          validateCmsContent(doc.kind, doc.scheduledVersion.content);
+          assertCmsPublishable(doc.kind, doc.scheduledVersion.content);
+          await validateCommerceBindings(tx, doc.scheduledVersion.content);
           await this.assets(tx, doc.scheduledVersion.content);
           await tx.cmsDocument.update({
             where: { id: doc.id },

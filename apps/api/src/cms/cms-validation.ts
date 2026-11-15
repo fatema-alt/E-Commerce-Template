@@ -1,6 +1,13 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
+import {
+  validateVisualDocument,
+  isVisualContent,
+  assertSameDocumentFormat,
+  registryForVersion,
+} from '@commerce/visual-document';
 import { createHash } from 'node:crypto';
 import { BLOCK_SCHEMAS, CMS_SCHEMAS, type Schema } from './cms-schema.js';
+import { isSiteKind, siteContent } from './cms-site-policy.js';
 export { DEFAULT_THEME } from './cms-schema.js';
 
 export function safeLink(value: string) {
@@ -92,6 +99,16 @@ export function validateCmsContent(
   kind: string,
   content: unknown,
 ): Record<string, unknown> {
+  if (isSiteKind(kind)) return siteContent(kind, content);
+  if (kind === 'PAGE' && isVisualContent(content)) {
+    try {
+      return validateVisualDocument(content) as unknown as Record<string, unknown>;
+    } catch (error) {
+      throw new BadRequestException(
+        error instanceof Error ? error.message : 'Invalid visual document',
+      );
+    }
+  }
   const schema = CMS_SCHEMAS[kind];
   if (!schema) fail('kind', 'unsupported document kind');
   let encoded: string;
@@ -199,3 +216,32 @@ export function assetIds(content: unknown): string[] {
   visit(content);
   return [...ids];
 }
+export function assertCmsDraftFormat(previous: unknown, incoming: unknown) {
+  try {
+    assertSameDocumentFormat(previous, incoming);
+  } catch {
+    throw new ConflictException(
+      'Document format conflict. Use an explicit reviewed conversion.',
+    );
+  }
+}
+export function assertCmsPublishable(kind: string, content: unknown) {
+  if (isSiteKind(kind)) throw new BadRequestException('Use the atomic site release workflow');
+  const validated = validateCmsContent(kind, content);
+  if (kind === 'PAGE' && isVisualContent(validated)) {
+    if (!visualPagesEnabled())
+      throw new BadRequestException('Visual publishing and scheduling are not enabled in this foundation phase');
+    const document = validateVisualDocument(validated);
+    if (document.registryVersion === 2 && process.env.CMS_VISUAL_COMMERCE_ENABLED !== 'true') throw new BadRequestException('Live commerce bindings are disabled');
+    const registry = registryForVersion(document.registryVersion);
+    const visit = (nodes: typeof document.tree) => {
+      for (const node of nodes) {
+        if (registry[node.type].designOnly)
+          throw new BadRequestException('Design-only fixture components cannot be published');
+        Object.values(node.slots).forEach(visit);
+      }
+    };
+    visit(document.tree);
+  }
+}
+export const visualPagesEnabled = () => process.env.CMS_VISUAL_PAGES_ENABLED === 'true';

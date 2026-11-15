@@ -177,6 +177,11 @@ async function main() {
   const productMap = new Map<string, { id: string; name: string; sku: string; price: string }>();
   for (const prod of PRODUCTS_DATA) {
     const catId = categoryMap.get(prod.categorySlug);
+    if (!catId) {
+  throw new Error(
+    `Missing category "${prod.categorySlug}" for product "${prod.slug}"`,
+  );
+}
     const created = await prisma.product.create({
       data: {
         name: prod.name,
@@ -260,12 +265,13 @@ async function main() {
       const district = BANGLADESH_DISTRICTS[Math.floor(Math.random() * BANGLADESH_DISTRICTS.length)];
       const paymentMethod = paymentMethods[Math.floor(Math.random() * paymentMethods.length)];
       const status = dayOffset > 10 ? OrderStatus.DELIVERED : statuses[Math.floor(Math.random() * statuses.length)];
-      const paymentStatus =
-        status === OrderStatus.CANCELLED
-          ? OrderPaymentStatus.CANCELLED
-          : status === OrderStatus.PENDING && paymentMethod === OrderPaymentMethod.COD
-            ? OrderPaymentStatus.UNPAID
-            : OrderPaymentStatus.PAID;
+      
+const paymentStatus =
+  status === OrderStatus.CANCELLED ||
+  (status === OrderStatus.PENDING &&
+    paymentMethod === OrderPaymentMethod.COD)
+    ? OrderPaymentStatus.UNPAID
+    : OrderPaymentStatus.PAID;
 
       // Select 1 to 3 items
       const itemCount = Math.floor(Math.random() * 2) + 1;

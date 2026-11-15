@@ -15,6 +15,9 @@ import {
   SetMetadata,
   UseInterceptors,
   Injectable,
+  Inject,
+  ForbiddenException,
+  NotFoundException,
   type NestInterceptor,
   type ExecutionContext,
   type CallHandler,
@@ -31,6 +34,8 @@ import {
   ScheduleCmsDto,
 } from './cms.dto.js';
 import { BLOCK_SCHEMAS, CMS_SCHEMAS, DEFAULT_THEME } from './cms-schema.js';
+import { isVisualContent } from '@commerce/visual-document';
+import { isSiteKind } from './cms-site-policy.js';
 
 @Injectable()
 export class CmsNoStoreInterceptor implements NestInterceptor {
@@ -45,8 +50,27 @@ export class CmsNoStoreInterceptor implements NestInterceptor {
 @Controller('admin/cms')
 @UseInterceptors(CmsNoStoreInterceptor)
 export class CmsAdminController {
-  constructor(private readonly cms: CmsService) {}
-  @Get() list(@Query() query: CmsQueryDto) {
+  constructor(@Inject(CmsService) private readonly cms: CmsService) {}
+  private assertVisualRead(
+    value: {
+      content?: unknown;
+      latestVersion?: { content: unknown } | null;
+      publishedContent?: unknown;
+      kind?: string;
+    },
+    req: AdminRequest,
+  ) {
+    if (
+      (isSiteKind(value.kind ?? '') || [value.content, value.latestVersion?.content, value.publishedContent].some(
+        isVisualContent,
+      )) &&
+      !['ADMIN', 'SUPER_ADMIN'].includes(req.admin?.role ?? '')
+    )
+      throw new ForbiddenException('Visual CMS requires ADMIN or SUPER_ADMIN');
+  }
+  @Get() list(@Query() query: CmsQueryDto, @Req() req: AdminRequest) {
+    if (query.kind && isSiteKind(query.kind) && !['ADMIN', 'SUPER_ADMIN'].includes(req.admin?.role ?? ''))
+      throw new ForbiddenException('Site management requires ADMIN or SUPER_ADMIN');
     return this.cms.list(query);
   }
   @Get('schema') schema() {
@@ -66,35 +90,46 @@ export class CmsAdminController {
     return this.cms.changes(query);
   }
   @Get(':kind/:key')
-  inspect(
+  async inspect(
     @Param('kind', new ParseEnumPipe(CmsDocumentKind)) kind: CmsDocumentKind,
     @Param('key') key: string,
+    @Req() req: AdminRequest,
   ) {
-    return this.cms.inspect(kind, key);
+    const result = await this.cms.inspect(kind, key);
+    this.assertVisualRead(result, req);
+    return result;
   }
   @Get(':kind/:key/versions')
-  history(
+  async history(
     @Param('kind', new ParseEnumPipe(CmsDocumentKind)) kind: CmsDocumentKind,
     @Param('key') key: string,
     @Query() query: CmsQueryDto,
+    @Req() req: AdminRequest,
   ) {
+    this.assertVisualRead(await this.cms.inspect(kind, key), req);
     return this.cms.history(kind, key, query);
   }
   @Get(':kind/:key/events')
-  events(
+  async events(
     @Param('kind', new ParseEnumPipe(CmsDocumentKind)) kind: CmsDocumentKind,
     @Param('key') key: string,
     @Query() query: CmsQueryDto,
+    @Req() req: AdminRequest,
   ) {
+    this.assertVisualRead(await this.cms.inspect(kind, key), req);
     return this.cms.history(kind, key, query, true);
   }
   @Get(':kind/:key/versions/:version')
-  preview(
+  async preview(
     @Param('kind', new ParseEnumPipe(CmsDocumentKind)) kind: CmsDocumentKind,
     @Param('key') key: string,
     @Param('version', ParseIntPipe) version: number,
+    @Req() req: AdminRequest,
   ) {
-    return this.cms.version(kind, key, version);
+    this.assertVisualRead(await this.cms.inspect(kind, key), req);
+    const result = await this.cms.version(kind, key, version);
+    this.assertVisualRead(result, req);
+    return result;
   }
   @Patch(':kind/:key/draft')
   @SetMetadata('roles', ['SUPER_ADMIN', 'ADMIN'])
@@ -221,6 +256,7 @@ export class CmsPublicController {
     @Headers('if-none-match') tag: string | undefined,
     @Res({ passthrough: true }) response: Response,
   ) {
+    if (isSiteKind(kind)) throw new NotFoundException('Published content not found');
     const { etag, ...content } = await this.cms.published(kind, key);
     response.setHeader('ETag', etag);
     if (tag === etag) {

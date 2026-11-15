@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getCmsConfig } from "../../../lib/cms";
 import { ProductRichTextRenderer } from "../../../components/product-rich-text";
 import { productDescriptionText } from "@commerce/product-content";
 import { Suspense } from "react";
@@ -16,11 +17,14 @@ import { ProductSkeleton } from "../../../components/product-skeleton";
 import { ProductReviewsSection } from "../../../components/product-reviews";
 import { productStructuredData, productUrl } from "../../../lib/product-seo";
 import "./product-page.css";
+import { getSiteContext } from '../../../lib/cms-site';
+import { PublishedVisualRegion } from '../../../components/site-region';
 
 type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   try {
     const product = await getProduct((await params).slug);
+    const { siteName } = await getCmsConfig();
     if (!product)
       return { title: "Product not found", robots: { index: false } };
     const canonical = productUrl(product);
@@ -29,7 +33,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       product.metaDescription ||
       product.shortDescription ||
       productDescriptionText(product.description) ||
-      `Discover ${product.name} at DS Mart.`
+      `Discover ${product.name} at ${siteName}.`
     ).slice(0, 160);
     const image = product.socialImage || product.imageUrl;
     return {
@@ -40,7 +44,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       openGraph: {
         title: product.socialTitle || title,
         description: product.socialDescription || description,
-        siteName: "DS Mart",
+        siteName,
         type: "website",
         ...(canonical ? { url: canonical } : {}),
         ...(image ? { images: [{ url: image, alt: product.name }] } : {}),
@@ -118,6 +122,8 @@ async function Content({ params }: Props) {
   if (!product) notFound();
   if (product.slug !== slug)
     permanentRedirect(`/product/${encodeURIComponent(product.slug)}`);
+  const site = await getSiteContext({ route: 'product', productId: product.id });
+  if (site?.body) return <main id="main" className="cms-page"><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productStructuredData(product)).replace(/</g, '\\u003c') }} /><ProductFeedbackProvider key={product.id}><PublishedVisualRegion site={site} region="body" context={{ route: 'product', productId: product.id }} /></ProductFeedbackProvider></main>;
   const specifications = [
     ["Brand", product.brand],
     ["SKU", product.sku],

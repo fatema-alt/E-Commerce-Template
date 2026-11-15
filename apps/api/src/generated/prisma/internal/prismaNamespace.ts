@@ -423,9 +423,12 @@ export const ModelName = {
   OrderIdempotencyKey: 'OrderIdempotencyKey',
   CmsDocument: 'CmsDocument',
   CmsVersion: 'CmsVersion',
+  CmsVersionDependency: 'CmsVersionDependency',
   CmsAuditEvent: 'CmsAuditEvent',
   CmsMediaAsset: 'CmsMediaAsset',
   CmsAssetReference: 'CmsAssetReference',
+  CmsConsumerCheckpoint: 'CmsConsumerCheckpoint',
+  CmsMediaCleanupJob: 'CmsMediaCleanupJob',
   CmsPublicationEvent: 'CmsPublicationEvent',
   ShopperAccount: 'ShopperAccount',
   ShopperSession: 'ShopperSession',
@@ -462,7 +465,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "analyticsSession" | "analyticsEvent" | "dashboardTarget" | "adminUser" | "dashboardLayout" | "adminSession" | "category" | "product" | "productImage" | "productVariant" | "inventory" | "inventoryMovement" | "catalogAuditLog" | "catalogRedirect" | "catalogSku" | "customer" | "customerAddress" | "customerNote" | "customerAuditEvent" | "order" | "orderItem" | "orderAddress" | "orderPaymentTransaction" | "orderShipment" | "courierConfig" | "orderReturn" | "orderReturnItem" | "orderEvent" | "orderAdminNote" | "orderStockReservation" | "orderIdempotencyKey" | "cmsDocument" | "cmsVersion" | "cmsAuditEvent" | "cmsMediaAsset" | "cmsAssetReference" | "cmsPublicationEvent" | "shopperAccount" | "shopperSession" | "shopperOrderAccess" | "newsletterSubscription" | "storefrontThrottle" | "coupon" | "couponUsage" | "paymentGatewayConfig" | "productReview" | "productQuestion" | "paymentSettings" | "paymentMethod" | "manualOrderPayment" | "supplier" | "purchaseOrder" | "purchaseOrderItem" | "goodsReceipt" | "goodsReceiptItem" | "expenseCategory" | "expense"
+    modelProps: "analyticsSession" | "analyticsEvent" | "dashboardTarget" | "adminUser" | "dashboardLayout" | "adminSession" | "category" | "product" | "productImage" | "productVariant" | "inventory" | "inventoryMovement" | "catalogAuditLog" | "catalogRedirect" | "catalogSku" | "customer" | "customerAddress" | "customerNote" | "customerAuditEvent" | "order" | "orderItem" | "orderAddress" | "orderPaymentTransaction" | "orderShipment" | "courierConfig" | "orderReturn" | "orderReturnItem" | "orderEvent" | "orderAdminNote" | "orderStockReservation" | "orderIdempotencyKey" | "cmsDocument" | "cmsVersion" | "cmsVersionDependency" | "cmsAuditEvent" | "cmsMediaAsset" | "cmsAssetReference" | "cmsConsumerCheckpoint" | "cmsMediaCleanupJob" | "cmsPublicationEvent" | "shopperAccount" | "shopperSession" | "shopperOrderAccess" | "newsletterSubscription" | "storefrontThrottle" | "coupon" | "couponUsage" | "paymentGatewayConfig" | "productReview" | "productQuestion" | "paymentSettings" | "paymentMethod" | "manualOrderPayment" | "supplier" | "purchaseOrder" | "purchaseOrderItem" | "goodsReceipt" | "goodsReceiptItem" | "expenseCategory" | "expense"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2908,6 +2911,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    CmsVersionDependency: {
+      payload: Prisma.$CmsVersionDependencyPayload<ExtArgs>
+      fields: Prisma.CmsVersionDependencyFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.CmsVersionDependencyFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CmsVersionDependencyPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.CmsVersionDependencyFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CmsVersionDependencyPayload>
+        }
+        findFirst: {
+          args: Prisma.CmsVersionDependencyFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CmsVersionDependencyPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.CmsVersionDependencyFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CmsVersionDependencyPayload>
+        }
+        findMany: {
+          args: Prisma.CmsVersionDependencyFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CmsVersionDependencyPayload>[]
+        }
+        create: {
+          args: Prisma.CmsVersionDependencyCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CmsVersionDependencyPayload>
+        }
+        createMany: {
+          args: Prisma.CmsVersionDependencyCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.CmsVersionDependencyCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CmsVersionDependencyPayload>[]
+        }
+        delete: {
+          args: Prisma.CmsVersionDependencyDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CmsVersionDependencyPayload>
+        }
+        update: {
+          args: Prisma.CmsVersionDependencyUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CmsVersionDependencyPayload>
+        }
+        deleteMany: {
+          args: Prisma.CmsVersionDependencyDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.CmsVersionDependencyUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.CmsVersionDependencyUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CmsVersionDependencyPayload>[]
+        }
+        upsert: {
+          args: Prisma.CmsVersionDependencyUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CmsVersionDependencyPayload>
+        }
+        aggregate: {
+          args: Prisma.CmsVersionDependencyAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateCmsVersionDependency>
+        }
+        groupBy: {
+          args: Prisma.CmsVersionDependencyGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CmsVersionDependencyGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.CmsVersionDependencyCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CmsVersionDependencyCountAggregateOutputType> | number
+        }
+      }
+    }
     CmsAuditEvent: {
       payload: Prisma.$CmsAuditEventPayload<ExtArgs>
       fields: Prisma.CmsAuditEventFieldRefs
@@ -3127,6 +3204,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.CmsAssetReferenceCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.CmsAssetReferenceCountAggregateOutputType> | number
+        }
+      }
+    }
+    CmsConsumerCheckpoint: {
+      payload: Prisma.$CmsConsumerCheckpointPayload<ExtArgs>
+      fields: Prisma.CmsConsumerCheckpointFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.CmsConsumerCheckpointFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CmsConsumerCheckpointPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.CmsConsumerCheckpointFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CmsConsumerCheckpointPayload>
+        }
+        findFirst: {
+          args: Prisma.CmsConsumerCheckpointFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CmsConsumerCheckpointPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.CmsConsumerCheckpointFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CmsConsumerCheckpointPayload>
+        }
+        findMany: {
+          args: Prisma.CmsConsumerCheckpointFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CmsConsumerCheckpointPayload>[]
+        }
+        create: {
+          args: Prisma.CmsConsumerCheckpointCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CmsConsumerCheckpointPayload>
+        }
+        createMany: {
+          args: Prisma.CmsConsumerCheckpointCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.CmsConsumerCheckpointCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CmsConsumerCheckpointPayload>[]
+        }
+        delete: {
+          args: Prisma.CmsConsumerCheckpointDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CmsConsumerCheckpointPayload>
+        }
+        update: {
+          args: Prisma.CmsConsumerCheckpointUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CmsConsumerCheckpointPayload>
+        }
+        deleteMany: {
+          args: Prisma.CmsConsumerCheckpointDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.CmsConsumerCheckpointUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.CmsConsumerCheckpointUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CmsConsumerCheckpointPayload>[]
+        }
+        upsert: {
+          args: Prisma.CmsConsumerCheckpointUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CmsConsumerCheckpointPayload>
+        }
+        aggregate: {
+          args: Prisma.CmsConsumerCheckpointAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateCmsConsumerCheckpoint>
+        }
+        groupBy: {
+          args: Prisma.CmsConsumerCheckpointGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CmsConsumerCheckpointGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.CmsConsumerCheckpointCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CmsConsumerCheckpointCountAggregateOutputType> | number
+        }
+      }
+    }
+    CmsMediaCleanupJob: {
+      payload: Prisma.$CmsMediaCleanupJobPayload<ExtArgs>
+      fields: Prisma.CmsMediaCleanupJobFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.CmsMediaCleanupJobFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CmsMediaCleanupJobPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.CmsMediaCleanupJobFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CmsMediaCleanupJobPayload>
+        }
+        findFirst: {
+          args: Prisma.CmsMediaCleanupJobFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CmsMediaCleanupJobPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.CmsMediaCleanupJobFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CmsMediaCleanupJobPayload>
+        }
+        findMany: {
+          args: Prisma.CmsMediaCleanupJobFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CmsMediaCleanupJobPayload>[]
+        }
+        create: {
+          args: Prisma.CmsMediaCleanupJobCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CmsMediaCleanupJobPayload>
+        }
+        createMany: {
+          args: Prisma.CmsMediaCleanupJobCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.CmsMediaCleanupJobCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CmsMediaCleanupJobPayload>[]
+        }
+        delete: {
+          args: Prisma.CmsMediaCleanupJobDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CmsMediaCleanupJobPayload>
+        }
+        update: {
+          args: Prisma.CmsMediaCleanupJobUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CmsMediaCleanupJobPayload>
+        }
+        deleteMany: {
+          args: Prisma.CmsMediaCleanupJobDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.CmsMediaCleanupJobUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.CmsMediaCleanupJobUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CmsMediaCleanupJobPayload>[]
+        }
+        upsert: {
+          args: Prisma.CmsMediaCleanupJobUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CmsMediaCleanupJobPayload>
+        }
+        aggregate: {
+          args: Prisma.CmsMediaCleanupJobAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateCmsMediaCleanupJob>
+        }
+        groupBy: {
+          args: Prisma.CmsMediaCleanupJobGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CmsMediaCleanupJobGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.CmsMediaCleanupJobCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CmsMediaCleanupJobCountAggregateOutputType> | number
         }
       }
     }
@@ -5284,6 +5509,15 @@ export const CmsVersionScalarFieldEnum = {
 export type CmsVersionScalarFieldEnum = (typeof CmsVersionScalarFieldEnum)[keyof typeof CmsVersionScalarFieldEnum]
 
 
+export const CmsVersionDependencyScalarFieldEnum = {
+  ownerVersionId: 'ownerVersionId',
+  targetVersionId: 'targetVersionId',
+  relation: 'relation'
+} as const
+
+export type CmsVersionDependencyScalarFieldEnum = (typeof CmsVersionDependencyScalarFieldEnum)[keyof typeof CmsVersionDependencyScalarFieldEnum]
+
+
 export const CmsAuditEventScalarFieldEnum = {
   id: 'id',
   documentId: 'documentId',
@@ -5321,6 +5555,27 @@ export const CmsAssetReferenceScalarFieldEnum = {
 } as const
 
 export type CmsAssetReferenceScalarFieldEnum = (typeof CmsAssetReferenceScalarFieldEnum)[keyof typeof CmsAssetReferenceScalarFieldEnum]
+
+
+export const CmsConsumerCheckpointScalarFieldEnum = {
+  consumer: 'consumer',
+  sequence: 'sequence',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CmsConsumerCheckpointScalarFieldEnum = (typeof CmsConsumerCheckpointScalarFieldEnum)[keyof typeof CmsConsumerCheckpointScalarFieldEnum]
+
+
+export const CmsMediaCleanupJobScalarFieldEnum = {
+  id: 'id',
+  storageKey: 'storageKey',
+  attempts: 'attempts',
+  nextAttemptAt: 'nextAttemptAt',
+  completedAt: 'completedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type CmsMediaCleanupJobScalarFieldEnum = (typeof CmsMediaCleanupJobScalarFieldEnum)[keyof typeof CmsMediaCleanupJobScalarFieldEnum]
 
 
 export const CmsPublicationEventScalarFieldEnum = {
@@ -6290,9 +6545,12 @@ export type GlobalOmitConfig = {
   orderIdempotencyKey?: Prisma.OrderIdempotencyKeyOmit
   cmsDocument?: Prisma.CmsDocumentOmit
   cmsVersion?: Prisma.CmsVersionOmit
+  cmsVersionDependency?: Prisma.CmsVersionDependencyOmit
   cmsAuditEvent?: Prisma.CmsAuditEventOmit
   cmsMediaAsset?: Prisma.CmsMediaAssetOmit
   cmsAssetReference?: Prisma.CmsAssetReferenceOmit
+  cmsConsumerCheckpoint?: Prisma.CmsConsumerCheckpointOmit
+  cmsMediaCleanupJob?: Prisma.CmsMediaCleanupJobOmit
   cmsPublicationEvent?: Prisma.CmsPublicationEventOmit
   shopperAccount?: Prisma.ShopperAccountOmit
   shopperSession?: Prisma.ShopperSessionOmit

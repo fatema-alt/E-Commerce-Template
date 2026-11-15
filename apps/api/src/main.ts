@@ -5,9 +5,11 @@ import express from 'express';
 import { AppModule } from './app.module.js';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { mediaRoot } from './media/media-storage.service.js';
+import { installVisualBodyParser } from './cms/cms-visual-body.js';
 
 async function bootstrap() {
  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  installVisualBodyParser(app);
 
   app.setGlobalPrefix('api/v1');
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));

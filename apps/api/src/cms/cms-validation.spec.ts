@@ -7,6 +7,12 @@ import {
 } from './cms-validation.js';
 import { BLOCK_SCHEMAS } from './cms-schema.js';
 describe('CMS content validation', () => {
+  it('accepts optional store descriptions without changing legacy settings', () => {
+    const settings = { storeName: 'Test Shop', locale: 'en', currency: 'BDT' };
+    expect(validateCmsContent('SITE_SETTINGS', settings)).toEqual(settings);
+    expect(validateCmsContent('SITE_SETTINGS', { ...settings, description: 'Store description' }).description).toBe('Store description');
+    expect(() => validateCmsContent('SITE_SETTINGS', { ...settings, description: 'x'.repeat(1001) })).toThrow();
+  });
   it('allows owners to explicitly enable or hide the optional hero trust strip', () => {
     for (const showTrustStrip of [false, true]) {
       const content = { title: 'Home', sections: [{ id: 'hero', type: 'hero', visible: true, config: { showTrustStrip } }] };

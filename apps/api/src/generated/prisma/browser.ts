@@ -183,6 +183,11 @@ export type CmsDocument = Prisma.CmsDocumentModel
  */
 export type CmsVersion = Prisma.CmsVersionModel
 /**
+ * Model CmsVersionDependency
+ * 
+ */
+export type CmsVersionDependency = Prisma.CmsVersionDependencyModel
+/**
  * Model CmsAuditEvent
  * 
  */
@@ -197,6 +202,16 @@ export type CmsMediaAsset = Prisma.CmsMediaAssetModel
  * 
  */
 export type CmsAssetReference = Prisma.CmsAssetReferenceModel
+/**
+ * Model CmsConsumerCheckpoint
+ * 
+ */
+export type CmsConsumerCheckpoint = Prisma.CmsConsumerCheckpointModel
+/**
+ * Model CmsMediaCleanupJob
+ * 
+ */
+export type CmsMediaCleanupJob = Prisma.CmsMediaCleanupJobModel
 /**
  * Model CmsPublicationEvent
  * 

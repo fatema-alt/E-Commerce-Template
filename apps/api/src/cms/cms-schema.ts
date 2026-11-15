@@ -13,6 +13,14 @@ export type Schema = {
   pattern?: string;
   format?: 'link' | 'email' | 'datetime';
 };
+// Capability descriptor only. The legacy PAGE form schema remains unchanged.
+export const VISUAL_PAGE_CONTRACT = Object.freeze({
+  format: 'ds-mart-page',
+  schemaVersion: 2,
+  registryVersion: 1,
+  maxBytes: 200000,
+  publishingEnabled: false,
+});
 const text = (maxLength = 200, minLength = 1): Schema => ({
   type: 'string',
   minLength,
@@ -321,6 +329,7 @@ export const SETTINGS_SCHEMA = object(
     storeName: text(150),
     homePageKey: { ...text(64), pattern: '^[a-z0-9][a-z0-9_-]{0,63}$' },
     tagline: text(300, 0),
+    description: text(1000, 0),
     logoAssetId: uuid,
     faviconAssetId: uuid,
     locale: { ...text(30), pattern: '^[a-z]{2}(?:-[A-Z]{2})?$' },

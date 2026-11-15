@@ -455,6 +455,13 @@ export function CmsWorkspace({
     }
     return kind === id;
   };
+  if (kind === "PAGE" && Object.hasOwn(content, "format")) return (
+    <div className="space-y-4" role="status">
+      <p>This page uses the canonical Visual Editor. The legacy editor cannot modify it.</p>
+      <Link className={button} href={`/cms/visual/pages/${encodeURIComponent(key)}`}>Open Visual Editor</Link>
+      <button className={button} onClick={() => { setContent({}); setKey(""); setDoc(null); setVersions([]); setDirty(false); }}>Back to pages</button>
+    </div>
+  );
   return (
     <div className="space-y-6">
       <div>

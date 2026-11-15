@@ -1,0 +1,213 @@
+﻿.design-workspace {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  overflow: auto;
+  background: #f8fafc;
+  color: #0f172a;
+  font: 14px/1.5 system-ui;
+}
+.design-workspace * {
+  box-sizing: border-box;
+}
+.design-workspace > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 20px 28px;
+  background: white;
+  border-bottom: 1px solid #e2e8f0;
+}
+.design-workspace h1 {
+  font-size: 24px;
+  font-weight: 700;
+  margin: 8px 0;
+}
+.design-workspace h2 {
+  font-size: 16px;
+  font-weight: 650;
+  margin: 0 0 16px;
+}
+.design-workspace p {
+  margin: 8px 0;
+  color: #64748b;
+}
+.design-workspace a {
+  color: #4f46e5;
+}
+.design-workspace button,
+.design-workspace select,
+.design-workspace input {
+  font: inherit;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  padding: 8px 10px;
+  background: #fff !important;
+  color: #334155 !important;
+  color-scheme: light;
+}
+.design-workspace button {
+  cursor: pointer;
+}
+.design-workspace button:hover {
+  border-color: #6366f1;
+}
+.design-workspace button[aria-pressed="true"] {
+  background: #eef2ff !important;
+  color: #4338ca !important;
+  border-color: #a5b4fc;
+}
+.design-workspace button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.design-workspace :is(button, a, input, select):focus-visible {
+  outline: 2px solid #6366f1;
+  outline-offset: 3px;
+}
+.design-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.design-notice,
+.design-error {
+  padding: 10px 28px;
+  background: #eef2ff;
+}
+.design-error {
+  background: #fef2f2;
+  color: #b91c1c !important;
+}
+.design-body {
+  display: grid;
+  grid-template-columns: 180px 300px minmax(0, 1fr);
+  min-height: calc(100vh - 170px);
+}
+.design-body > nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px 12px;
+  border-right: 1px solid #e2e8f0;
+  background: #fff;
+}
+.design-body > nav button {
+  text-align: left;
+  border-color: transparent;
+}
+.design-body > aside {
+  padding: 24px 18px;
+  background: #fff;
+  border-right: 1px solid #e2e8f0;
+  overflow: auto;
+  max-height: calc(100vh - 170px);
+}
+.design-controls {
+  display: grid;
+  gap: 16px;
+  margin-top: 20px;
+}
+.design-workspace label {
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  min-width: 0;
+}
+.design-workspace input,
+.design-workspace select {
+  width: 100%;
+  min-width: 0;
+}
+.design-color {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 8px;
+  align-items: end;
+}
+.design-color input[type="color"] {
+  padding: 3px;
+  height: 38px;
+}
+.design-color-list {
+  display: grid;
+  gap: 16px;
+}
+.design-live {
+  min-width: 0;
+  padding: 20px;
+}
+.design-preview-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.design-preview-tools h2 {
+  margin: 0 auto 0 0;
+}
+.design-preview-scroll {
+  overflow: auto;
+  margin-top: 18px;
+  background: #e2e8f0;
+  padding: 24px;
+  max-height: calc(100vh - 240px);
+}
+.design-preview-scroll iframe {
+  display: block;
+  background: white;
+  border: 1px solid #cbd5e1;
+  max-width: none;
+  box-shadow: 0 12px 40px #0f172a14;
+}
+.design-server-modal {
+  position: fixed;
+  inset: 20px;
+  z-index: 1000;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 0 0 100vw #0f172a80;
+  padding: 16px;
+}
+.design-server-modal iframe {
+  display: block;
+  width: 100%;
+  height: calc(100% - 44px);
+  border: 0;
+}
+.design-server-modal button {
+  margin-bottom: 8px;
+}
+@media (max-width: 1100px) {
+  .design-body {
+    grid-template-columns: 150px 260px minmax(0, 1fr);
+  }
+  .design-workspace > header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+@media (max-width: 800px) {
+  .design-body {
+    grid-template-columns: 1fr;
+  }
+  .design-body > nav {
+    flex-direction: row;
+    overflow: auto;
+  }
+  .design-body > aside {
+    max-height: none;
+  }
+  .design-preview-scroll {
+    max-height: 700px;
+  }
+}
+.design-preview-scroll iframe {
+  box-sizing: content-box;
+}
+.design-workspace :is(input, select) {
+  border-color: #cbd5e1 !important;
+}

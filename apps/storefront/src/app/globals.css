@@ -1396,3 +1396,23 @@ body:has(.cart-drawer[open]) { overflow:hidden; }
 .checkout-form .form-grid { align-items:start; }
 .checkout-form .form-grid > label { align-content:start; }
 .checkout-form .form-grid :is(input,select) { height:48px; min-height:48px; margin:0; width:100%; border-radius:10px; }
+
+/* CMS theme uses the storefront's existing design tokens. */
+.storefront{color:var(--c-ink-2);background:var(--bg-c);font-family:var(--font-sans);font-size:var(--body-size)}
+.storefront :is(h1,h2,h3){color:var(--c-ink);font-family:var(--heading-font)}
+.storefront h1{font-size:var(--heading-size)}
+.storefront h2{font-size:calc(var(--heading-size)*.75)}
+.cms-section{padding-block:var(--section-padding)}
+.cms-brand-logo{display:block;max-width:150px;max-height:64px;width:auto;height:auto;object-fit:contain}
+.storefront.button-outline .primary-button{background:transparent;color:var(--lime);border:1px solid var(--lime)}
+.storefront.button-soft .primary-button{background:var(--bg-a);color:var(--c-ink);border:1px solid var(--c-line)}
+.storefront.card-bordered .product-card{border:1px solid var(--c-line)}
+.storefront.card-raised .product-card{box-shadow:var(--shadow)}
+.storefront.card-minimal .product-card{border:0;box-shadow:none;background:transparent}
+.storefront.layout-compact{--wrap:1120px}
+.storefront.layout-spacious{--wrap:1440px}
+.storefront :is(.site-header,.footer).tone-light{background:var(--glass-solid);color:var(--c-ink-2)}
+.storefront :is(.site-header,.footer).tone-primary{background:var(--lime);color:var(--lime-ink)}
+.storefront :is(.site-header,.footer).tone-dark{background:var(--c-ink);color:var(--bg-c)}
+.storefront :is(.tone-primary,.tone-dark) :is(h1,h2,h3){color:inherit}
+.storefront .secondary-button{border-color:var(--secondary)}

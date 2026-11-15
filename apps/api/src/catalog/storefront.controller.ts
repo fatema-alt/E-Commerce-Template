@@ -31,6 +31,7 @@ export class StorefrontController {
     type: true,
     trackInventory: true,
     price: true,
+    compareAtPrice: true,
     salePrice: true,
     saleStartsAt: true,
     saleEndsAt: true,
@@ -154,11 +155,13 @@ export class StorefrontController {
     }>,
   ) {
     const now = new Date();
+    const saleWindowActive =
+      (!product.saleStartsAt || product.saleStartsAt <= now) &&
+      (!product.saleEndsAt || product.saleEndsAt > now);
     const onSale =
       product.salePrice !== null &&
       product.salePrice.lessThan(product.price) &&
-      (!product.saleStartsAt || product.saleStartsAt <= now) &&
-      (!product.saleEndsAt || product.saleEndsAt > now);
+      saleWindowActive;
     const { inventory, variants, ...publicProduct } = product;
     const available = (stock: { quantity: number; reserved: number } | null) =>
       Math.max(0, (stock?.quantity ?? 0) - (stock?.reserved ?? 0));
@@ -180,7 +183,7 @@ export class StorefrontController {
         ...variant,
         availableStock: product.trackInventory ? available(inventory) : 10000,
         salePrice:
-          onSale && variant.salePrice?.lessThan(variant.price)
+          saleWindowActive && variant.salePrice?.lessThan(variant.price)
             ? variant.salePrice
             : null,
       })),

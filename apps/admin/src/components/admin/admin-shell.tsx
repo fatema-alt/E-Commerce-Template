@@ -84,6 +84,14 @@ function AdminShellContent({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
+  // This development-only page authenticates on the server before rendering.
+  // Keep its sandboxed RSC preview free of the interactive Admin chrome.
+  if (process.env.NODE_ENV === "development" && pathname.startsWith("/api/v1/builder-lab/preview/")) return <>{children}</>;
+  // This exact production surface authenticates twice server-side (proxy and
+  // saved-version page). Its iframe must not depend on client session hydration.
+  if (pathname.startsWith("/api/v1/cms/visual-preview/")) return <>{children}</>;
+  if (pathname.startsWith("/api/v1/cms/visual-template-preview/")) return <>{children}</>;
+
   if (pathname === "/login") {
     return (
       <>

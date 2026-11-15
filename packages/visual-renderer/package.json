@@ -1,0 +1,26 @@
+{
+  "name": "@commerce/visual-renderer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/renderer.tsx",
+    "./config": "./src/config.tsx",
+    "./elements": "./src/elements.tsx",
+    "./foundation": "./src/foundation.ts",
+    "./design-tokens": "./src/design-tokens.ts",
+    "./design-rendering": "./src/design-rendering.tsx",
+    "./interactive": "./src/interactive.tsx"
+  },
+  "dependencies": {
+    "@commerce/visual-document": "workspace:*",
+    "lucide-react": "1.56.0"
+  },
+  "peerDependencies": { "react": "19.3.0" },
+  "devDependencies": {
+    "@floating-ui/dom": "1.8.0",
+    "@puckeditor/core": "0.24.0",
+    "@types/react": "19.3.0",
+    "typescript": "5.9.3"
+  }
+}

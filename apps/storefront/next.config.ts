@@ -1,6 +1,13 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  transpilePackages: ['@commerce/visual-renderer'],
+  // Public delivery configuration only. Never copy the server environment or
+  // private API credentials into a client bundle. Define a default too, so
+  // shared native cart/media helpers need no browser process polyfill.
+  env: {
+    NEXT_PUBLIC_STOREFRONT_API_URL: process.env.NEXT_PUBLIC_STOREFRONT_API_URL || process.env.NEXT_PUBLIC_API_URL || (process.env.NODE_ENV === 'production' ? 'https://api.dsmart.digislashagency.com/api/v1' : 'http://localhost:4000/api/v1'),
+  },
   images: {
     remotePatterns: [
       "https://api.dsmart.digislashagency.com",

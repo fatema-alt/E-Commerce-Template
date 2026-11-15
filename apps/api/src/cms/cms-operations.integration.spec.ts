@@ -1,0 +1,72 @@
+import { randomUUID } from 'node:crypto';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { PrismaClient } from '../generated/prisma/client.js';
+import { CmsService } from './cms.service.js';
+import { CmsCacheWorker } from './cms-cache-worker.service.js';
+import { CmsMediaController } from './cms-media.controller.js';
+import { CmsMediaCleanup } from './cms-media-cleanup.service.js';
+import { CmsVisualService } from './cms-visual.service.js';
+describe.skipIf(!process.env.CMS_TEST_DATABASE_URL)('CMS operational PostgreSQL integration', () => {
+  let db: PrismaClient, cms: CmsService, actor: string;
+  beforeAll(async () => {
+    const url = new URL(process.env.CMS_TEST_DATABASE_URL!);
+    if (!url.pathname.startsWith('/commerce_cms_validation_')) throw Error('Isolated CMS database required');
+    db = new PrismaClient({ datasourceUrl: url.toString() }); await db.$connect();
+    actor = (await db.adminUser.create({ data: { email: randomUUID() + '@ops.test', passwordHash: 'fixture-only', role: 'SUPER_ADMIN' } })).id;
+    cms = new CmsService(db as never);
+  });
+  afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+  afterAll(async () => { await db?.$disconnect(); });
+  it('retains failed delivery in a real checkpoint and serializes competing consumers', async () => {
+    const last = await db.cmsPublicationEvent.findFirst({ orderBy: { sequence: 'desc' } });
+    await db.cmsConsumerCheckpoint.upsert({ where: { consumer: 'storefront-revalidation-v1' }, create: { consumer: 'storefront-revalidation-v1', sequence: last?.sequence ?? 0n }, update: { sequence: last?.sequence ?? 0n } });
+    const key = 'ops-' + randomUUID(); await cms.draft('PAGE', key, { title: 'Operational fixture', sections: [] }, 0, actor); await cms.publish('PAGE', key, 1, actor, 1);
+    const event = await db.cmsPublicationEvent.findFirstOrThrow({ where: { document: { key } }, orderBy: { sequence: 'desc' } });
+    vi.stubEnv('CMS_REVALIDATION_URL', 'https://store.test/api/cms-revalidate'); vi.stubEnv('CMS_REVALIDATION_SECRET', 'operational-test-secret-at-least-32-characters');
+    const fetcher = vi.fn().mockResolvedValue(new Response(null, { status: 503 })); vi.stubGlobal('fetch', fetcher);
+    const worker = new CmsCacheWorker(db as never);
+    await expect(worker.run()).rejects.toThrow('unavailable');
+    expect((await db.cmsConsumerCheckpoint.findUniqueOrThrow({ where: { consumer: 'storefront-revalidation-v1' } })).sequence).toBe(last?.sequence ?? 0n);
+    fetcher.mockClear().mockResolvedValue(new Response(null, { status: 200 }));
+    await Promise.all([worker.run(), new CmsCacheWorker(db as never).run()]);
+    expect(fetcher).toHaveBeenCalledOnce();
+    expect((await db.cmsConsumerCheckpoint.findUniqueOrThrow({ where: { consumer: 'storefront-revalidation-v1' } })).sequence).toBe(event.sequence);
+  });
+  it('commits a tombstone and retry job together, then completes only one concurrent cleanup', async () => {
+    const key = randomUUID() + '.webp';
+    const asset = await db.cmsMediaAsset.create({ data: { storageKey: 'cms/' + key, mimeType: 'image/webp', bytes: 1, uploadedBy: actor } });
+    const storage = { remove: vi.fn().mockRejectedValue(new Error('transient storage failure')) };
+    await new CmsMediaController(storage as never, db as never).remove(asset.id);
+    expect((await db.cmsMediaAsset.findUniqueOrThrow({ where: { id: asset.id } })).deletedAt).not.toBeNull();
+    const job = await db.cmsMediaCleanupJob.findUniqueOrThrow({ where: { storageKey: asset.storageKey } }); expect(job.completedAt).toBeNull();
+    storage.remove.mockClear().mockResolvedValue(undefined);
+    await Promise.all([new CmsMediaCleanup(db as never, storage as never).run(), new CmsMediaCleanup(db as never, storage as never).run()]);
+    expect(storage.remove).toHaveBeenCalledWith('cms', key);
+    expect(storage.remove.mock.calls.filter(([, name]) => name === key)).toHaveLength(1);
+    expect((await db.cmsMediaCleanupJob.findUniqueOrThrow({ where: { id: job.id } })).completedAt).not.toBeNull();
+  });
+  it('enforces operational nonnegative counters in PostgreSQL', async () => {
+    await expect(db.cmsMediaCleanupJob.create({ data: { storageKey: 'cms/' + randomUUID() + '.webp', attempts: -1 } })).rejects.toThrow();
+    await expect(db.cmsConsumerCheckpoint.create({ data: { consumer: randomUUID(), sequence: -1n } })).rejects.toThrow();
+  });
+  it('publishes actual catalog bindings using the existing TEXT identity columns and rechecks visibility', async () => {
+    vi.stubEnv('CMS_VISUAL_PAGES_ENABLED', 'true'); vi.stubEnv('CMS_VISUAL_COMMERCE_ENABLED', 'true');
+    const category = await db.category.create({ data: { name: 'Binding category', slug: randomUUID(), isActive: true, isVisible: true } });
+    const product = await db.product.create({ data: { name: 'Authoritative binding product', slug: randomUUID(), sku: randomUUID(), price: '100', categoryId: category.id, status: 'ACTIVE', isActive: true, isVisible: true } });
+    const visual = new CmsVisualService(db as never, cms), key = 'binding-' + randomUUID();
+    const node = (type: string, props: Record<string, unknown>) => ({ id: randomUUID(), type, props, styles: { source: 'local', values: { background: '#ffffff', color: '#123456', padding: 0, margin: 0, radius: 0 }, bindings: {} }, slots: {} });
+    const content = { format: 'ds-mart-page', schemaVersion: 2, registryVersion: 2, title: 'Real bindings', design: { source: 'site' }, tree: [node('commerce.product-price', { source: 'selected', productId: product.id }), node('commerce.product-grid', { source: 'category', categoryId: category.id, limit: 4, columns: 2 })] };
+    await visual.save(key, content, 0, actor); await visual.publish(key, 1, actor, 1);
+    expect((await cms.published('PAGE', key)).content).toEqual(content);
+    const listing = await visual.pages(1, 100); expect(listing.items.some((item) => item.key === key && item.state === 'PUBLISHED')).toBe(true);
+    await db.category.update({ where: { id: category.id }, data: { isVisible: false } });
+    await expect(visual.publish(key, 2, actor, 1)).rejects.toThrow('not publicly available');
+    expect((await visual.load(key)).revision).toBe(2);
+    await db.category.update({ where: { id: category.id }, data: { isVisible: true } });
+    await db.product.update({ where: { id: product.id }, data: { isVisible: false } });
+    await expect(visual.publish(key, 2, actor, 1)).rejects.toThrow('not publicly available');
+    await db.product.update({ where: { id: product.id }, data: { isVisible: true } });
+    await visual.publish(key, 2, actor, 1);
+    expect((await visual.load(key)).revision).toBe(3);
+  });
+});

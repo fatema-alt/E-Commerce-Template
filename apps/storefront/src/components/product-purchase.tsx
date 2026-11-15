@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { Children, cloneElement, isValidElement, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCart } from "../lib/cart";
 import type { Product } from "../lib/storefront";
@@ -14,10 +14,14 @@ export function ProductPurchase({
   product,
   variantId,
   onVariantChange,
+  view = "full",
+  instanceId,
 }: {
   product: Product;
   variantId: string;
   onVariantChange: (id: string) => void;
+  view?: "full" | "price" | "stock" | "variants" | "cart";
+  instanceId?: string;
 }) {
   const cart = useCart();
   const router = useRouter();
@@ -28,6 +32,8 @@ export function ProductPurchase({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
+  const quantityId = instanceId ? `${instanceId}-quantity` : "product-quantity";
+  const quantityHelpId = instanceId ? `${instanceId}-quantity-help` : "quantity-help";
 
   const variant = variants.find((v) => v.id === variantId);
   const needsVariant = variants.length > 0 && !variant;
@@ -250,10 +256,10 @@ export function ProductPurchase({
     }
   }
 
-  return (
+  const content = (
     <div className="purchase-actions flex flex-col gap-5">
       {/* 1. Price Section with Clear Discount Hierarchy */}
-      <div className="pdp-price-block flex flex-col gap-1.5 p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-900/40 border border-[var(--c-line)]">
+      <div data-purchase-part="price" className="pdp-price-block flex flex-col gap-1.5 p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-900/40 border border-[var(--c-line)]">
         <div className="pdp-price-line flex flex-wrap items-baseline gap-3">
           <span className="purchase-price text-2xl sm:text-3xl font-extrabold text-[var(--c-ink)] tracking-tight">
             {needsVariant && variants.length > 1 ? "From " : ""}
@@ -294,6 +300,7 @@ export function ProductPurchase({
               : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20"
         }`}
         role="status"
+        data-purchase-part="stock"
       >
         <span
           className={`w-2 h-2 rounded-full animate-pulse ${
@@ -318,7 +325,7 @@ export function ProductPurchase({
 
       {/* 3. Product Variants Selection Chips */}
       {variants.length > 0 && (
-        <fieldset className="pdp-variants border-0 p-0 m-0 space-y-2.5">
+        <fieldset data-purchase-part="variants" className="pdp-variants border-0 p-0 m-0 space-y-2.5">
           <legend className="text-xs font-bold text-[var(--c-ink)] uppercase tracking-wider mb-1">
             Choose an option{variant && <span className="font-normal normal-case text-[var(--c-muted)] ml-1">: {variant.name}</span>}
           </legend>
@@ -362,7 +369,7 @@ export function ProductPurchase({
 
       {/* Variant Attributes facts */}
       {variant?.attributes && Object.keys(variant.attributes).length > 0 && (
-        <dl className="pdp-variant-facts grid grid-cols-2 gap-2 text-xs py-2 border-y border-[var(--c-line)]">
+        <dl data-purchase-part="variants" className="pdp-variant-facts grid grid-cols-2 gap-2 text-xs py-2 border-y border-[var(--c-line)]">
           {Object.entries(variant.attributes).map(([label, value]) => (
             <div key={label} className="flex gap-1.5">
               <dt className="text-[var(--c-muted)] font-medium capitalize">{label}:</dt>
@@ -379,9 +386,9 @@ export function ProductPurchase({
       )}
 
       {/* 4. Quantity Stepper & Add to Cart / Buy Now CTAs */}
-      <div className="pdp-buy-controls flex flex-col gap-3 pt-1">
+      <div data-purchase-part="cart" className="pdp-buy-controls flex flex-col gap-3 pt-1">
         <div className="flex items-center gap-3">
-          <label htmlFor="product-quantity" className="text-xs font-bold uppercase tracking-wider text-[var(--c-ink)]">
+          <label htmlFor={quantityId} className="text-xs font-bold uppercase tracking-wider text-[var(--c-ink)]">
             Quantity
           </label>
 
@@ -397,7 +404,7 @@ export function ProductPurchase({
                 −
               </button>
               <input
-                id="product-quantity"
+                id={quantityId}
                 type="number"
                 inputMode="numeric"
                 min={1}
@@ -406,7 +413,7 @@ export function ProductPurchase({
                 value={quantity}
                 disabled={needsVariant || limit < 1 || busy}
                 aria-invalid={Boolean(quantityError)}
-                aria-describedby="quantity-help"
+                aria-describedby={quantityHelpId}
                 onChange={(event) => changeQuantity(event.target.value)}
                 onBlur={() => {
                   if (!valid && limit > 0 && !needsVariant)
@@ -444,7 +451,7 @@ export function ProductPurchase({
         </div>
 
         <p
-          id="quantity-help"
+          id={quantityHelpId}
           className={quantityError ? "pdp-inline-error text-xs text-red-500 m-0" : "text-[11px] text-[var(--c-muted)] m-0"}
         >
           {quantityError ||
@@ -496,7 +503,7 @@ export function ProductPurchase({
       </div>
 
       {/* Cart Feedback Alerts */}
-      <div aria-live="polite" aria-atomic="true">
+      <div data-purchase-part="cart" aria-live="polite" aria-atomic="true">
         {message && (
           <p className="pdp-cart-success p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-800 dark:text-emerald-300 text-xs font-semibold flex items-center justify-between m-0">
             <span>✓ {message}</span>
@@ -511,7 +518,7 @@ export function ProductPurchase({
       </div>
 
       {error && (
-        <p role="alert" className="shop-error p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs font-semibold m-0">
+        <p data-purchase-part="cart" role="alert" className="shop-error p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs font-semibold m-0">
           {error}
         </p>
       )}
@@ -569,6 +576,10 @@ export function ProductPurchase({
       </div>
     </div>
   );
+  if (view === "full") return content;
+  return cloneElement(content, {}, Children.toArray(content.props.children).filter(
+    (child) => isValidElement<Record<string, unknown>>(child) && child.props["data-purchase-part"] === view,
+  ));
 }
 
 function ShareProduct({ name }: { name: string }) {

@@ -12,6 +12,13 @@
     "seed:dashboard": "pnpm --filter api seed:dashboard",
     "seed:dashboard:clean": "pnpm --filter api seed:dashboard:clean"
   },
+  "pnpm": {
+    "overrides": {
+      "@puckeditor/core>@tiptap/html": "3.32.0",
+      "@puckeditor/core>@tiptap/extension-text-align": "3.32.0",
+      "@puckeditor/core>happy-dom": "20.8.9"
+    }
+  },
   "devDependencies": {
     "turbo": "^2.0.0",
     "typescript": "^5.0.0"

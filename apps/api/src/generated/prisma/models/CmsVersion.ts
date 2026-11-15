@@ -233,6 +233,8 @@ export type CmsVersionWhereInput = {
   schedules?: Prisma.CmsDocumentListRelationFilter
   assetReferences?: Prisma.CmsAssetReferenceListRelationFilter
   publicationEvents?: Prisma.CmsPublicationEventListRelationFilter
+  dependencies?: Prisma.CmsVersionDependencyListRelationFilter
+  dependents?: Prisma.CmsVersionDependencyListRelationFilter
 }
 
 export type CmsVersionOrderByWithRelationInput = {
@@ -248,6 +250,8 @@ export type CmsVersionOrderByWithRelationInput = {
   schedules?: Prisma.CmsDocumentOrderByRelationAggregateInput
   assetReferences?: Prisma.CmsAssetReferenceOrderByRelationAggregateInput
   publicationEvents?: Prisma.CmsPublicationEventOrderByRelationAggregateInput
+  dependencies?: Prisma.CmsVersionDependencyOrderByRelationAggregateInput
+  dependents?: Prisma.CmsVersionDependencyOrderByRelationAggregateInput
 }
 
 export type CmsVersionWhereUniqueInput = Prisma.AtLeast<{
@@ -268,6 +272,8 @@ export type CmsVersionWhereUniqueInput = Prisma.AtLeast<{
   schedules?: Prisma.CmsDocumentListRelationFilter
   assetReferences?: Prisma.CmsAssetReferenceListRelationFilter
   publicationEvents?: Prisma.CmsPublicationEventListRelationFilter
+  dependencies?: Prisma.CmsVersionDependencyListRelationFilter
+  dependents?: Prisma.CmsVersionDependencyListRelationFilter
 }, "id" | "documentId_version" | "id_documentId">
 
 export type CmsVersionOrderByWithAggregationInput = {
@@ -310,6 +316,8 @@ export type CmsVersionCreateInput = {
   schedules?: Prisma.CmsDocumentCreateNestedManyWithoutScheduledVersionInput
   assetReferences?: Prisma.CmsAssetReferenceCreateNestedManyWithoutVersionInput
   publicationEvents?: Prisma.CmsPublicationEventCreateNestedManyWithoutVersionInput
+  dependencies?: Prisma.CmsVersionDependencyCreateNestedManyWithoutOwnerInput
+  dependents?: Prisma.CmsVersionDependencyCreateNestedManyWithoutTargetInput
 }
 
 export type CmsVersionUncheckedCreateInput = {
@@ -324,6 +332,8 @@ export type CmsVersionUncheckedCreateInput = {
   schedules?: Prisma.CmsDocumentUncheckedCreateNestedManyWithoutScheduledVersionInput
   assetReferences?: Prisma.CmsAssetReferenceUncheckedCreateNestedManyWithoutVersionInput
   publicationEvents?: Prisma.CmsPublicationEventUncheckedCreateNestedManyWithoutVersionInput
+  dependencies?: Prisma.CmsVersionDependencyUncheckedCreateNestedManyWithoutOwnerInput
+  dependents?: Prisma.CmsVersionDependencyUncheckedCreateNestedManyWithoutTargetInput
 }
 
 export type CmsVersionUpdateInput = {
@@ -338,6 +348,8 @@ export type CmsVersionUpdateInput = {
   schedules?: Prisma.CmsDocumentUpdateManyWithoutScheduledVersionNestedInput
   assetReferences?: Prisma.CmsAssetReferenceUpdateManyWithoutVersionNestedInput
   publicationEvents?: Prisma.CmsPublicationEventUpdateManyWithoutVersionNestedInput
+  dependencies?: Prisma.CmsVersionDependencyUpdateManyWithoutOwnerNestedInput
+  dependents?: Prisma.CmsVersionDependencyUpdateManyWithoutTargetNestedInput
 }
 
 export type CmsVersionUncheckedUpdateInput = {
@@ -352,6 +364,8 @@ export type CmsVersionUncheckedUpdateInput = {
   schedules?: Prisma.CmsDocumentUncheckedUpdateManyWithoutScheduledVersionNestedInput
   assetReferences?: Prisma.CmsAssetReferenceUncheckedUpdateManyWithoutVersionNestedInput
   publicationEvents?: Prisma.CmsPublicationEventUncheckedUpdateManyWithoutVersionNestedInput
+  dependencies?: Prisma.CmsVersionDependencyUncheckedUpdateManyWithoutOwnerNestedInput
+  dependents?: Prisma.CmsVersionDependencyUncheckedUpdateManyWithoutTargetNestedInput
 }
 
 export type CmsVersionCreateManyInput = {
@@ -523,6 +537,34 @@ export type CmsVersionUncheckedUpdateManyWithoutDocumentNestedInput = {
   deleteMany?: Prisma.CmsVersionScalarWhereInput | Prisma.CmsVersionScalarWhereInput[]
 }
 
+export type CmsVersionCreateNestedOneWithoutDependenciesInput = {
+  create?: Prisma.XOR<Prisma.CmsVersionCreateWithoutDependenciesInput, Prisma.CmsVersionUncheckedCreateWithoutDependenciesInput>
+  connectOrCreate?: Prisma.CmsVersionCreateOrConnectWithoutDependenciesInput
+  connect?: Prisma.CmsVersionWhereUniqueInput
+}
+
+export type CmsVersionCreateNestedOneWithoutDependentsInput = {
+  create?: Prisma.XOR<Prisma.CmsVersionCreateWithoutDependentsInput, Prisma.CmsVersionUncheckedCreateWithoutDependentsInput>
+  connectOrCreate?: Prisma.CmsVersionCreateOrConnectWithoutDependentsInput
+  connect?: Prisma.CmsVersionWhereUniqueInput
+}
+
+export type CmsVersionUpdateOneRequiredWithoutDependenciesNestedInput = {
+  create?: Prisma.XOR<Prisma.CmsVersionCreateWithoutDependenciesInput, Prisma.CmsVersionUncheckedCreateWithoutDependenciesInput>
+  connectOrCreate?: Prisma.CmsVersionCreateOrConnectWithoutDependenciesInput
+  upsert?: Prisma.CmsVersionUpsertWithoutDependenciesInput
+  connect?: Prisma.CmsVersionWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.CmsVersionUpdateToOneWithWhereWithoutDependenciesInput, Prisma.CmsVersionUpdateWithoutDependenciesInput>, Prisma.CmsVersionUncheckedUpdateWithoutDependenciesInput>
+}
+
+export type CmsVersionUpdateOneRequiredWithoutDependentsNestedInput = {
+  create?: Prisma.XOR<Prisma.CmsVersionCreateWithoutDependentsInput, Prisma.CmsVersionUncheckedCreateWithoutDependentsInput>
+  connectOrCreate?: Prisma.CmsVersionCreateOrConnectWithoutDependentsInput
+  upsert?: Prisma.CmsVersionUpsertWithoutDependentsInput
+  connect?: Prisma.CmsVersionWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.CmsVersionUpdateToOneWithWhereWithoutDependentsInput, Prisma.CmsVersionUpdateWithoutDependentsInput>, Prisma.CmsVersionUncheckedUpdateWithoutDependentsInput>
+}
+
 export type CmsVersionCreateNestedOneWithoutAssetReferencesInput = {
   create?: Prisma.XOR<Prisma.CmsVersionCreateWithoutAssetReferencesInput, Prisma.CmsVersionUncheckedCreateWithoutAssetReferencesInput>
   connectOrCreate?: Prisma.CmsVersionCreateOrConnectWithoutAssetReferencesInput
@@ -564,6 +606,8 @@ export type CmsVersionCreateWithoutDocumentInput = {
   schedules?: Prisma.CmsDocumentCreateNestedManyWithoutScheduledVersionInput
   assetReferences?: Prisma.CmsAssetReferenceCreateNestedManyWithoutVersionInput
   publicationEvents?: Prisma.CmsPublicationEventCreateNestedManyWithoutVersionInput
+  dependencies?: Prisma.CmsVersionDependencyCreateNestedManyWithoutOwnerInput
+  dependents?: Prisma.CmsVersionDependencyCreateNestedManyWithoutTargetInput
 }
 
 export type CmsVersionUncheckedCreateWithoutDocumentInput = {
@@ -577,6 +621,8 @@ export type CmsVersionUncheckedCreateWithoutDocumentInput = {
   schedules?: Prisma.CmsDocumentUncheckedCreateNestedManyWithoutScheduledVersionInput
   assetReferences?: Prisma.CmsAssetReferenceUncheckedCreateNestedManyWithoutVersionInput
   publicationEvents?: Prisma.CmsPublicationEventUncheckedCreateNestedManyWithoutVersionInput
+  dependencies?: Prisma.CmsVersionDependencyUncheckedCreateNestedManyWithoutOwnerInput
+  dependents?: Prisma.CmsVersionDependencyUncheckedCreateNestedManyWithoutTargetInput
 }
 
 export type CmsVersionCreateOrConnectWithoutDocumentInput = {
@@ -600,6 +646,8 @@ export type CmsVersionCreateWithoutPublicationsInput = {
   schedules?: Prisma.CmsDocumentCreateNestedManyWithoutScheduledVersionInput
   assetReferences?: Prisma.CmsAssetReferenceCreateNestedManyWithoutVersionInput
   publicationEvents?: Prisma.CmsPublicationEventCreateNestedManyWithoutVersionInput
+  dependencies?: Prisma.CmsVersionDependencyCreateNestedManyWithoutOwnerInput
+  dependents?: Prisma.CmsVersionDependencyCreateNestedManyWithoutTargetInput
 }
 
 export type CmsVersionUncheckedCreateWithoutPublicationsInput = {
@@ -613,6 +661,8 @@ export type CmsVersionUncheckedCreateWithoutPublicationsInput = {
   schedules?: Prisma.CmsDocumentUncheckedCreateNestedManyWithoutScheduledVersionInput
   assetReferences?: Prisma.CmsAssetReferenceUncheckedCreateNestedManyWithoutVersionInput
   publicationEvents?: Prisma.CmsPublicationEventUncheckedCreateNestedManyWithoutVersionInput
+  dependencies?: Prisma.CmsVersionDependencyUncheckedCreateNestedManyWithoutOwnerInput
+  dependents?: Prisma.CmsVersionDependencyUncheckedCreateNestedManyWithoutTargetInput
 }
 
 export type CmsVersionCreateOrConnectWithoutPublicationsInput = {
@@ -631,6 +681,8 @@ export type CmsVersionCreateWithoutSchedulesInput = {
   publications?: Prisma.CmsDocumentCreateNestedManyWithoutPublicationInput
   assetReferences?: Prisma.CmsAssetReferenceCreateNestedManyWithoutVersionInput
   publicationEvents?: Prisma.CmsPublicationEventCreateNestedManyWithoutVersionInput
+  dependencies?: Prisma.CmsVersionDependencyCreateNestedManyWithoutOwnerInput
+  dependents?: Prisma.CmsVersionDependencyCreateNestedManyWithoutTargetInput
 }
 
 export type CmsVersionUncheckedCreateWithoutSchedulesInput = {
@@ -644,6 +696,8 @@ export type CmsVersionUncheckedCreateWithoutSchedulesInput = {
   publications?: Prisma.CmsDocumentUncheckedCreateNestedManyWithoutPublicationInput
   assetReferences?: Prisma.CmsAssetReferenceUncheckedCreateNestedManyWithoutVersionInput
   publicationEvents?: Prisma.CmsPublicationEventUncheckedCreateNestedManyWithoutVersionInput
+  dependencies?: Prisma.CmsVersionDependencyUncheckedCreateNestedManyWithoutOwnerInput
+  dependents?: Prisma.CmsVersionDependencyUncheckedCreateNestedManyWithoutTargetInput
 }
 
 export type CmsVersionCreateOrConnectWithoutSchedulesInput = {
@@ -702,6 +756,8 @@ export type CmsVersionUpdateWithoutPublicationsInput = {
   schedules?: Prisma.CmsDocumentUpdateManyWithoutScheduledVersionNestedInput
   assetReferences?: Prisma.CmsAssetReferenceUpdateManyWithoutVersionNestedInput
   publicationEvents?: Prisma.CmsPublicationEventUpdateManyWithoutVersionNestedInput
+  dependencies?: Prisma.CmsVersionDependencyUpdateManyWithoutOwnerNestedInput
+  dependents?: Prisma.CmsVersionDependencyUpdateManyWithoutTargetNestedInput
 }
 
 export type CmsVersionUncheckedUpdateWithoutPublicationsInput = {
@@ -715,6 +771,8 @@ export type CmsVersionUncheckedUpdateWithoutPublicationsInput = {
   schedules?: Prisma.CmsDocumentUncheckedUpdateManyWithoutScheduledVersionNestedInput
   assetReferences?: Prisma.CmsAssetReferenceUncheckedUpdateManyWithoutVersionNestedInput
   publicationEvents?: Prisma.CmsPublicationEventUncheckedUpdateManyWithoutVersionNestedInput
+  dependencies?: Prisma.CmsVersionDependencyUncheckedUpdateManyWithoutOwnerNestedInput
+  dependents?: Prisma.CmsVersionDependencyUncheckedUpdateManyWithoutTargetNestedInput
 }
 
 export type CmsVersionUpsertWithoutSchedulesInput = {
@@ -739,6 +797,8 @@ export type CmsVersionUpdateWithoutSchedulesInput = {
   publications?: Prisma.CmsDocumentUpdateManyWithoutPublicationNestedInput
   assetReferences?: Prisma.CmsAssetReferenceUpdateManyWithoutVersionNestedInput
   publicationEvents?: Prisma.CmsPublicationEventUpdateManyWithoutVersionNestedInput
+  dependencies?: Prisma.CmsVersionDependencyUpdateManyWithoutOwnerNestedInput
+  dependents?: Prisma.CmsVersionDependencyUpdateManyWithoutTargetNestedInput
 }
 
 export type CmsVersionUncheckedUpdateWithoutSchedulesInput = {
@@ -752,6 +812,160 @@ export type CmsVersionUncheckedUpdateWithoutSchedulesInput = {
   publications?: Prisma.CmsDocumentUncheckedUpdateManyWithoutPublicationNestedInput
   assetReferences?: Prisma.CmsAssetReferenceUncheckedUpdateManyWithoutVersionNestedInput
   publicationEvents?: Prisma.CmsPublicationEventUncheckedUpdateManyWithoutVersionNestedInput
+  dependencies?: Prisma.CmsVersionDependencyUncheckedUpdateManyWithoutOwnerNestedInput
+  dependents?: Prisma.CmsVersionDependencyUncheckedUpdateManyWithoutTargetNestedInput
+}
+
+export type CmsVersionCreateWithoutDependenciesInput = {
+  id?: string
+  version: number
+  content: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  contentHash: string
+  createdBy: string
+  createdAt?: Date | string
+  document: Prisma.CmsDocumentCreateNestedOneWithoutVersionsInput
+  publications?: Prisma.CmsDocumentCreateNestedManyWithoutPublicationInput
+  schedules?: Prisma.CmsDocumentCreateNestedManyWithoutScheduledVersionInput
+  assetReferences?: Prisma.CmsAssetReferenceCreateNestedManyWithoutVersionInput
+  publicationEvents?: Prisma.CmsPublicationEventCreateNestedManyWithoutVersionInput
+  dependents?: Prisma.CmsVersionDependencyCreateNestedManyWithoutTargetInput
+}
+
+export type CmsVersionUncheckedCreateWithoutDependenciesInput = {
+  id?: string
+  documentId: string
+  version: number
+  content: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  contentHash: string
+  createdBy: string
+  createdAt?: Date | string
+  publications?: Prisma.CmsDocumentUncheckedCreateNestedManyWithoutPublicationInput
+  schedules?: Prisma.CmsDocumentUncheckedCreateNestedManyWithoutScheduledVersionInput
+  assetReferences?: Prisma.CmsAssetReferenceUncheckedCreateNestedManyWithoutVersionInput
+  publicationEvents?: Prisma.CmsPublicationEventUncheckedCreateNestedManyWithoutVersionInput
+  dependents?: Prisma.CmsVersionDependencyUncheckedCreateNestedManyWithoutTargetInput
+}
+
+export type CmsVersionCreateOrConnectWithoutDependenciesInput = {
+  where: Prisma.CmsVersionWhereUniqueInput
+  create: Prisma.XOR<Prisma.CmsVersionCreateWithoutDependenciesInput, Prisma.CmsVersionUncheckedCreateWithoutDependenciesInput>
+}
+
+export type CmsVersionCreateWithoutDependentsInput = {
+  id?: string
+  version: number
+  content: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  contentHash: string
+  createdBy: string
+  createdAt?: Date | string
+  document: Prisma.CmsDocumentCreateNestedOneWithoutVersionsInput
+  publications?: Prisma.CmsDocumentCreateNestedManyWithoutPublicationInput
+  schedules?: Prisma.CmsDocumentCreateNestedManyWithoutScheduledVersionInput
+  assetReferences?: Prisma.CmsAssetReferenceCreateNestedManyWithoutVersionInput
+  publicationEvents?: Prisma.CmsPublicationEventCreateNestedManyWithoutVersionInput
+  dependencies?: Prisma.CmsVersionDependencyCreateNestedManyWithoutOwnerInput
+}
+
+export type CmsVersionUncheckedCreateWithoutDependentsInput = {
+  id?: string
+  documentId: string
+  version: number
+  content: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  contentHash: string
+  createdBy: string
+  createdAt?: Date | string
+  publications?: Prisma.CmsDocumentUncheckedCreateNestedManyWithoutPublicationInput
+  schedules?: Prisma.CmsDocumentUncheckedCreateNestedManyWithoutScheduledVersionInput
+  assetReferences?: Prisma.CmsAssetReferenceUncheckedCreateNestedManyWithoutVersionInput
+  publicationEvents?: Prisma.CmsPublicationEventUncheckedCreateNestedManyWithoutVersionInput
+  dependencies?: Prisma.CmsVersionDependencyUncheckedCreateNestedManyWithoutOwnerInput
+}
+
+export type CmsVersionCreateOrConnectWithoutDependentsInput = {
+  where: Prisma.CmsVersionWhereUniqueInput
+  create: Prisma.XOR<Prisma.CmsVersionCreateWithoutDependentsInput, Prisma.CmsVersionUncheckedCreateWithoutDependentsInput>
+}
+
+export type CmsVersionUpsertWithoutDependenciesInput = {
+  update: Prisma.XOR<Prisma.CmsVersionUpdateWithoutDependenciesInput, Prisma.CmsVersionUncheckedUpdateWithoutDependenciesInput>
+  create: Prisma.XOR<Prisma.CmsVersionCreateWithoutDependenciesInput, Prisma.CmsVersionUncheckedCreateWithoutDependenciesInput>
+  where?: Prisma.CmsVersionWhereInput
+}
+
+export type CmsVersionUpdateToOneWithWhereWithoutDependenciesInput = {
+  where?: Prisma.CmsVersionWhereInput
+  data: Prisma.XOR<Prisma.CmsVersionUpdateWithoutDependenciesInput, Prisma.CmsVersionUncheckedUpdateWithoutDependenciesInput>
+}
+
+export type CmsVersionUpdateWithoutDependenciesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  content?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  contentHash?: Prisma.StringFieldUpdateOperationsInput | string
+  createdBy?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  document?: Prisma.CmsDocumentUpdateOneRequiredWithoutVersionsNestedInput
+  publications?: Prisma.CmsDocumentUpdateManyWithoutPublicationNestedInput
+  schedules?: Prisma.CmsDocumentUpdateManyWithoutScheduledVersionNestedInput
+  assetReferences?: Prisma.CmsAssetReferenceUpdateManyWithoutVersionNestedInput
+  publicationEvents?: Prisma.CmsPublicationEventUpdateManyWithoutVersionNestedInput
+  dependents?: Prisma.CmsVersionDependencyUpdateManyWithoutTargetNestedInput
+}
+
+export type CmsVersionUncheckedUpdateWithoutDependenciesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  documentId?: Prisma.StringFieldUpdateOperationsInput | string
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  content?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  contentHash?: Prisma.StringFieldUpdateOperationsInput | string
+  createdBy?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  publications?: Prisma.CmsDocumentUncheckedUpdateManyWithoutPublicationNestedInput
+  schedules?: Prisma.CmsDocumentUncheckedUpdateManyWithoutScheduledVersionNestedInput
+  assetReferences?: Prisma.CmsAssetReferenceUncheckedUpdateManyWithoutVersionNestedInput
+  publicationEvents?: Prisma.CmsPublicationEventUncheckedUpdateManyWithoutVersionNestedInput
+  dependents?: Prisma.CmsVersionDependencyUncheckedUpdateManyWithoutTargetNestedInput
+}
+
+export type CmsVersionUpsertWithoutDependentsInput = {
+  update: Prisma.XOR<Prisma.CmsVersionUpdateWithoutDependentsInput, Prisma.CmsVersionUncheckedUpdateWithoutDependentsInput>
+  create: Prisma.XOR<Prisma.CmsVersionCreateWithoutDependentsInput, Prisma.CmsVersionUncheckedCreateWithoutDependentsInput>
+  where?: Prisma.CmsVersionWhereInput
+}
+
+export type CmsVersionUpdateToOneWithWhereWithoutDependentsInput = {
+  where?: Prisma.CmsVersionWhereInput
+  data: Prisma.XOR<Prisma.CmsVersionUpdateWithoutDependentsInput, Prisma.CmsVersionUncheckedUpdateWithoutDependentsInput>
+}
+
+export type CmsVersionUpdateWithoutDependentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  content?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  contentHash?: Prisma.StringFieldUpdateOperationsInput | string
+  createdBy?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  document?: Prisma.CmsDocumentUpdateOneRequiredWithoutVersionsNestedInput
+  publications?: Prisma.CmsDocumentUpdateManyWithoutPublicationNestedInput
+  schedules?: Prisma.CmsDocumentUpdateManyWithoutScheduledVersionNestedInput
+  assetReferences?: Prisma.CmsAssetReferenceUpdateManyWithoutVersionNestedInput
+  publicationEvents?: Prisma.CmsPublicationEventUpdateManyWithoutVersionNestedInput
+  dependencies?: Prisma.CmsVersionDependencyUpdateManyWithoutOwnerNestedInput
+}
+
+export type CmsVersionUncheckedUpdateWithoutDependentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  documentId?: Prisma.StringFieldUpdateOperationsInput | string
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  content?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  contentHash?: Prisma.StringFieldUpdateOperationsInput | string
+  createdBy?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  publications?: Prisma.CmsDocumentUncheckedUpdateManyWithoutPublicationNestedInput
+  schedules?: Prisma.CmsDocumentUncheckedUpdateManyWithoutScheduledVersionNestedInput
+  assetReferences?: Prisma.CmsAssetReferenceUncheckedUpdateManyWithoutVersionNestedInput
+  publicationEvents?: Prisma.CmsPublicationEventUncheckedUpdateManyWithoutVersionNestedInput
+  dependencies?: Prisma.CmsVersionDependencyUncheckedUpdateManyWithoutOwnerNestedInput
 }
 
 export type CmsVersionCreateWithoutAssetReferencesInput = {
@@ -765,6 +979,8 @@ export type CmsVersionCreateWithoutAssetReferencesInput = {
   publications?: Prisma.CmsDocumentCreateNestedManyWithoutPublicationInput
   schedules?: Prisma.CmsDocumentCreateNestedManyWithoutScheduledVersionInput
   publicationEvents?: Prisma.CmsPublicationEventCreateNestedManyWithoutVersionInput
+  dependencies?: Prisma.CmsVersionDependencyCreateNestedManyWithoutOwnerInput
+  dependents?: Prisma.CmsVersionDependencyCreateNestedManyWithoutTargetInput
 }
 
 export type CmsVersionUncheckedCreateWithoutAssetReferencesInput = {
@@ -778,6 +994,8 @@ export type CmsVersionUncheckedCreateWithoutAssetReferencesInput = {
   publications?: Prisma.CmsDocumentUncheckedCreateNestedManyWithoutPublicationInput
   schedules?: Prisma.CmsDocumentUncheckedCreateNestedManyWithoutScheduledVersionInput
   publicationEvents?: Prisma.CmsPublicationEventUncheckedCreateNestedManyWithoutVersionInput
+  dependencies?: Prisma.CmsVersionDependencyUncheckedCreateNestedManyWithoutOwnerInput
+  dependents?: Prisma.CmsVersionDependencyUncheckedCreateNestedManyWithoutTargetInput
 }
 
 export type CmsVersionCreateOrConnectWithoutAssetReferencesInput = {
@@ -807,6 +1025,8 @@ export type CmsVersionUpdateWithoutAssetReferencesInput = {
   publications?: Prisma.CmsDocumentUpdateManyWithoutPublicationNestedInput
   schedules?: Prisma.CmsDocumentUpdateManyWithoutScheduledVersionNestedInput
   publicationEvents?: Prisma.CmsPublicationEventUpdateManyWithoutVersionNestedInput
+  dependencies?: Prisma.CmsVersionDependencyUpdateManyWithoutOwnerNestedInput
+  dependents?: Prisma.CmsVersionDependencyUpdateManyWithoutTargetNestedInput
 }
 
 export type CmsVersionUncheckedUpdateWithoutAssetReferencesInput = {
@@ -820,6 +1040,8 @@ export type CmsVersionUncheckedUpdateWithoutAssetReferencesInput = {
   publications?: Prisma.CmsDocumentUncheckedUpdateManyWithoutPublicationNestedInput
   schedules?: Prisma.CmsDocumentUncheckedUpdateManyWithoutScheduledVersionNestedInput
   publicationEvents?: Prisma.CmsPublicationEventUncheckedUpdateManyWithoutVersionNestedInput
+  dependencies?: Prisma.CmsVersionDependencyUncheckedUpdateManyWithoutOwnerNestedInput
+  dependents?: Prisma.CmsVersionDependencyUncheckedUpdateManyWithoutTargetNestedInput
 }
 
 export type CmsVersionCreateWithoutPublicationEventsInput = {
@@ -833,6 +1055,8 @@ export type CmsVersionCreateWithoutPublicationEventsInput = {
   publications?: Prisma.CmsDocumentCreateNestedManyWithoutPublicationInput
   schedules?: Prisma.CmsDocumentCreateNestedManyWithoutScheduledVersionInput
   assetReferences?: Prisma.CmsAssetReferenceCreateNestedManyWithoutVersionInput
+  dependencies?: Prisma.CmsVersionDependencyCreateNestedManyWithoutOwnerInput
+  dependents?: Prisma.CmsVersionDependencyCreateNestedManyWithoutTargetInput
 }
 
 export type CmsVersionUncheckedCreateWithoutPublicationEventsInput = {
@@ -846,6 +1070,8 @@ export type CmsVersionUncheckedCreateWithoutPublicationEventsInput = {
   publications?: Prisma.CmsDocumentUncheckedCreateNestedManyWithoutPublicationInput
   schedules?: Prisma.CmsDocumentUncheckedCreateNestedManyWithoutScheduledVersionInput
   assetReferences?: Prisma.CmsAssetReferenceUncheckedCreateNestedManyWithoutVersionInput
+  dependencies?: Prisma.CmsVersionDependencyUncheckedCreateNestedManyWithoutOwnerInput
+  dependents?: Prisma.CmsVersionDependencyUncheckedCreateNestedManyWithoutTargetInput
 }
 
 export type CmsVersionCreateOrConnectWithoutPublicationEventsInput = {
@@ -875,6 +1101,8 @@ export type CmsVersionUpdateWithoutPublicationEventsInput = {
   publications?: Prisma.CmsDocumentUpdateManyWithoutPublicationNestedInput
   schedules?: Prisma.CmsDocumentUpdateManyWithoutScheduledVersionNestedInput
   assetReferences?: Prisma.CmsAssetReferenceUpdateManyWithoutVersionNestedInput
+  dependencies?: Prisma.CmsVersionDependencyUpdateManyWithoutOwnerNestedInput
+  dependents?: Prisma.CmsVersionDependencyUpdateManyWithoutTargetNestedInput
 }
 
 export type CmsVersionUncheckedUpdateWithoutPublicationEventsInput = {
@@ -888,6 +1116,8 @@ export type CmsVersionUncheckedUpdateWithoutPublicationEventsInput = {
   publications?: Prisma.CmsDocumentUncheckedUpdateManyWithoutPublicationNestedInput
   schedules?: Prisma.CmsDocumentUncheckedUpdateManyWithoutScheduledVersionNestedInput
   assetReferences?: Prisma.CmsAssetReferenceUncheckedUpdateManyWithoutVersionNestedInput
+  dependencies?: Prisma.CmsVersionDependencyUncheckedUpdateManyWithoutOwnerNestedInput
+  dependents?: Prisma.CmsVersionDependencyUncheckedUpdateManyWithoutTargetNestedInput
 }
 
 export type CmsVersionCreateManyDocumentInput = {
@@ -910,6 +1140,8 @@ export type CmsVersionUpdateWithoutDocumentInput = {
   schedules?: Prisma.CmsDocumentUpdateManyWithoutScheduledVersionNestedInput
   assetReferences?: Prisma.CmsAssetReferenceUpdateManyWithoutVersionNestedInput
   publicationEvents?: Prisma.CmsPublicationEventUpdateManyWithoutVersionNestedInput
+  dependencies?: Prisma.CmsVersionDependencyUpdateManyWithoutOwnerNestedInput
+  dependents?: Prisma.CmsVersionDependencyUpdateManyWithoutTargetNestedInput
 }
 
 export type CmsVersionUncheckedUpdateWithoutDocumentInput = {
@@ -923,6 +1155,8 @@ export type CmsVersionUncheckedUpdateWithoutDocumentInput = {
   schedules?: Prisma.CmsDocumentUncheckedUpdateManyWithoutScheduledVersionNestedInput
   assetReferences?: Prisma.CmsAssetReferenceUncheckedUpdateManyWithoutVersionNestedInput
   publicationEvents?: Prisma.CmsPublicationEventUncheckedUpdateManyWithoutVersionNestedInput
+  dependencies?: Prisma.CmsVersionDependencyUncheckedUpdateManyWithoutOwnerNestedInput
+  dependents?: Prisma.CmsVersionDependencyUncheckedUpdateManyWithoutTargetNestedInput
 }
 
 export type CmsVersionUncheckedUpdateManyWithoutDocumentInput = {
@@ -944,6 +1178,8 @@ export type CmsVersionCountOutputType = {
   schedules: number
   assetReferences: number
   publicationEvents: number
+  dependencies: number
+  dependents: number
 }
 
 export type CmsVersionCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -951,6 +1187,8 @@ export type CmsVersionCountOutputTypeSelect<ExtArgs extends runtime.Types.Extens
   schedules?: boolean | CmsVersionCountOutputTypeCountSchedulesArgs
   assetReferences?: boolean | CmsVersionCountOutputTypeCountAssetReferencesArgs
   publicationEvents?: boolean | CmsVersionCountOutputTypeCountPublicationEventsArgs
+  dependencies?: boolean | CmsVersionCountOutputTypeCountDependenciesArgs
+  dependents?: boolean | CmsVersionCountOutputTypeCountDependentsArgs
 }
 
 /**
@@ -991,6 +1229,20 @@ export type CmsVersionCountOutputTypeCountPublicationEventsArgs<ExtArgs extends 
   where?: Prisma.CmsPublicationEventWhereInput
 }
 
+/**
+ * CmsVersionCountOutputType without action
+ */
+export type CmsVersionCountOutputTypeCountDependenciesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.CmsVersionDependencyWhereInput
+}
+
+/**
+ * CmsVersionCountOutputType without action
+ */
+export type CmsVersionCountOutputTypeCountDependentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.CmsVersionDependencyWhereInput
+}
+
 
 export type CmsVersionSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1005,6 +1257,8 @@ export type CmsVersionSelect<ExtArgs extends runtime.Types.Extensions.InternalAr
   schedules?: boolean | Prisma.CmsVersion$schedulesArgs<ExtArgs>
   assetReferences?: boolean | Prisma.CmsVersion$assetReferencesArgs<ExtArgs>
   publicationEvents?: boolean | Prisma.CmsVersion$publicationEventsArgs<ExtArgs>
+  dependencies?: boolean | Prisma.CmsVersion$dependenciesArgs<ExtArgs>
+  dependents?: boolean | Prisma.CmsVersion$dependentsArgs<ExtArgs>
   _count?: boolean | Prisma.CmsVersionCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["cmsVersion"]>
 
@@ -1047,6 +1301,8 @@ export type CmsVersionInclude<ExtArgs extends runtime.Types.Extensions.InternalA
   schedules?: boolean | Prisma.CmsVersion$schedulesArgs<ExtArgs>
   assetReferences?: boolean | Prisma.CmsVersion$assetReferencesArgs<ExtArgs>
   publicationEvents?: boolean | Prisma.CmsVersion$publicationEventsArgs<ExtArgs>
+  dependencies?: boolean | Prisma.CmsVersion$dependenciesArgs<ExtArgs>
+  dependents?: boolean | Prisma.CmsVersion$dependentsArgs<ExtArgs>
   _count?: boolean | Prisma.CmsVersionCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type CmsVersionIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1064,6 +1320,8 @@ export type $CmsVersionPayload<ExtArgs extends runtime.Types.Extensions.Internal
     schedules: Prisma.$CmsDocumentPayload<ExtArgs>[]
     assetReferences: Prisma.$CmsAssetReferencePayload<ExtArgs>[]
     publicationEvents: Prisma.$CmsPublicationEventPayload<ExtArgs>[]
+    dependencies: Prisma.$CmsVersionDependencyPayload<ExtArgs>[]
+    dependents: Prisma.$CmsVersionDependencyPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1472,6 +1730,8 @@ export interface Prisma__CmsVersionClient<T, Null = never, ExtArgs extends runti
   schedules<T extends Prisma.CmsVersion$schedulesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CmsVersion$schedulesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CmsDocumentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   assetReferences<T extends Prisma.CmsVersion$assetReferencesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CmsVersion$assetReferencesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CmsAssetReferencePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   publicationEvents<T extends Prisma.CmsVersion$publicationEventsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CmsVersion$publicationEventsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CmsPublicationEventPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  dependencies<T extends Prisma.CmsVersion$dependenciesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CmsVersion$dependenciesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CmsVersionDependencyPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  dependents<T extends Prisma.CmsVersion$dependentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.CmsVersion$dependentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CmsVersionDependencyPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1997,6 +2257,54 @@ export type CmsVersion$publicationEventsArgs<ExtArgs extends runtime.Types.Exten
   take?: number
   skip?: number
   distinct?: Prisma.CmsPublicationEventScalarFieldEnum | Prisma.CmsPublicationEventScalarFieldEnum[]
+}
+
+/**
+ * CmsVersion.dependencies
+ */
+export type CmsVersion$dependenciesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the CmsVersionDependency
+   */
+  select?: Prisma.CmsVersionDependencySelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the CmsVersionDependency
+   */
+  omit?: Prisma.CmsVersionDependencyOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CmsVersionDependencyInclude<ExtArgs> | null
+  where?: Prisma.CmsVersionDependencyWhereInput
+  orderBy?: Prisma.CmsVersionDependencyOrderByWithRelationInput | Prisma.CmsVersionDependencyOrderByWithRelationInput[]
+  cursor?: Prisma.CmsVersionDependencyWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.CmsVersionDependencyScalarFieldEnum | Prisma.CmsVersionDependencyScalarFieldEnum[]
+}
+
+/**
+ * CmsVersion.dependents
+ */
+export type CmsVersion$dependentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the CmsVersionDependency
+   */
+  select?: Prisma.CmsVersionDependencySelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the CmsVersionDependency
+   */
+  omit?: Prisma.CmsVersionDependencyOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CmsVersionDependencyInclude<ExtArgs> | null
+  where?: Prisma.CmsVersionDependencyWhereInput
+  orderBy?: Prisma.CmsVersionDependencyOrderByWithRelationInput | Prisma.CmsVersionDependencyOrderByWithRelationInput[]
+  cursor?: Prisma.CmsVersionDependencyWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.CmsVersionDependencyScalarFieldEnum | Prisma.CmsVersionDependencyScalarFieldEnum[]
 }
 
 /**

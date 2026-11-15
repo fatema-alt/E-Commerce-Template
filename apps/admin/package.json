@@ -10,13 +10,26 @@
     "typecheck": "tsc --noEmit",
     "test:editor": "node scripts/verify-product-editor.mjs",
     "test:engagement": "node scripts/verify-engagement.mjs",
-    "test:hero": "node scripts/verify-hero-builder.mjs"
+    "test:hero": "node scripts/verify-hero-builder.mjs",
+    "test:builder-lab": "node scripts/verify-builder-lab.mjs",
+    "test:visual-editor": "node scripts/verify-visual-editor.mjs",
+    "test:visual-editor:browser": "node scripts/verify-builder-lab-browser.mjs --visual-only",
+    "test:builder-lab:browser": "node scripts/verify-builder-lab-browser.mjs",
+    "test:builder-lab:production": "node scripts/verify-builder-lab-production.mjs",
+    "test:builder-lab:elements-browser": "node scripts/verify-builder-lab-elements-browser.mjs",
+    "test:builder-lab:theme-browser": "node scripts/verify-builder-lab-browser.mjs --theme-only",
+    "test:builder-lab:theme-ui": "node scripts/verify-builder-lab-theme-ui.mjs",
+    "test:builder-lab:design-browser": "node scripts/verify-builder-lab-browser.mjs --design-only",
+    "test:builder-lab:design-presentation": "node scripts/verify-builder-lab-design-presentation.mjs",
+    "test:builder-lab:library-browser": "node scripts/verify-builder-lab-browser.mjs --library-only"
   },
   "dependencies": {
     "@commerce/product-content": "workspace:*",
+    "@commerce/visual-renderer": "workspace:*",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
+    "@puckeditor/core": "0.24.0",
     "@tiptap/pm": "^3.32.0",
     "@tiptap/react": "^3.32.0",
     "@tiptap/starter-kit": "^3.32.0",
@@ -24,7 +37,9 @@
     "next": "16.4.3",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "recharts": "^3.10.1"
+    "recharts": "^3.10.1",
+    "sharp": "0.34.5",
+    "@commerce/visual-document": "workspace:*"
   },
   "devDependencies": {
     "@playwright/test": "^1.64.1",

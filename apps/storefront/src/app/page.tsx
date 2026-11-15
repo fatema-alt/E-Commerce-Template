@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { unstable_rethrow } from "next/navigation";
-import { CmsSections } from "../components/cms-sections";
+import { CmsPageContent } from "../components/cms-page-content";
 import { HomeSections } from "../components/home-sections";
 import { getHomePage } from "../lib/cms";
 import {
@@ -31,29 +31,14 @@ async function Home(props: {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const sp = (await props.searchParams) || {};
-  const requestedCount = sp.count ? Number(sp.count) : undefined;
-  let page = null;
-  try {
-    page = requestedCount ? null : await getHomePage();
-  } catch (err) {
-    console.error("Failed to load CMS home page, falling back to default:", err);
-  }
-
-  if (
-    page &&
-    Array.isArray(page.content?.sections) &&
-    page.content.sections.length > 0
-  ) {
-    try {
-      return (
-        <main id="main" className="cms-page">
-          <h1 className="sr-only">{page.content.title}</h1>
-          <CmsSections sections={page.content.sections} assets={page.assets} />
-        </main>
-      );
-    } catch (err) {
-      console.error("Failed to render CMS sections, falling back to default:", err);
-    }
+  const count = typeof sp.count === "string" ? Number(sp.count) : NaN;
+  const requestedCount = Number.isSafeInteger(count) && count > 0 ? count : undefined;
+  const page = await getHomePage();
+  if (page) {
+    return <main id="main" className="cms-page">
+      <h1 className="sr-only">{page.content.title}</h1>
+      <CmsPageContent content={page.content} assets={page.assets} context={{ route: 'home' }} />
+    </main>;
   }
 
   const [allCategories, products] = await Promise.all([

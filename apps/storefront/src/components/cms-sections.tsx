@@ -337,6 +337,8 @@ export function CmsSections({
     "faq",
     "newsletter",
     "trustFeatures",
+    "recentlyViewed",
+    "customerReviews",
   ]);
   return (
     <>

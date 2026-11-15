@@ -7,7 +7,7 @@ import { ThemeSwitcher } from "./theme-switcher";
 import { LanguageSwitcher } from "./language-switcher";
 import { ShoppingLinks } from "./shopping-actions";
 import { BrandLogo } from "./brand-logo";
-import { safeHref, type CmsConfig, type MenuItem } from "../lib/cms";
+import { assetSource, safeHref, type CmsConfig, type MenuItem } from "../lib/cms";
 import { useLanguage } from "../lib/i18n";
 
 function Menu({ items }: { items: MenuItem[] }) {
@@ -73,7 +73,7 @@ export function Header({ config }: { config: CmsConfig }) {
             className="wordmark"
             aria-label={`${config.siteName}, homepage`}
           >
-            <BrandLogo />
+            <BrandLogo src={assetSource(config.assets, settings.logoAssetId)} name={config.siteName} />
           </Link>
           {(!settings.header ||
             settings.header.searchPlacement === "header") && <SearchCombobox />}
@@ -120,11 +120,11 @@ export function Footer({ config }: { config: CmsConfig }) {
     <footer className={`footer tone-${config.tokens.footerStyle || "light"}`}>
       <div className="container footer-layout">
         <div>
-          <Link href="/" className="wordmark" aria-label="DS Mart homepage">
-            <BrandLogo />
+          <Link href="/" className="wordmark" aria-label={`${config.siteName} homepage`}>
+            <BrandLogo src={assetSource(config.assets, settings.logoAssetId)} name={config.siteName} />
           </Link>
-          <p className="footer-tagline">{t("footer_tagline")}</p>
-          <p>{t("footer_desc")}</p>
+          <p className="footer-tagline">{settings.tagline ?? (config.siteName === "DS Mart" ? t("footer_tagline") : config.siteName)}</p>
+          <p>{settings.description ?? (config.siteName === "DS Mart" ? t("footer_desc") : `Shop the latest at ${config.siteName}.`)}</p>
           {settings.contact?.address && <p>{settings.contact.address}</p>}
           {settings.contact?.email && (
             <p>
@@ -148,7 +148,7 @@ export function Footer({ config }: { config: CmsConfig }) {
           <Link href="/track">{t("footer_track_order")}</Link>
           <Link href="/account">{t("footer_your_account")}</Link>
         </nav>
-        <nav aria-label="Explore DS Mart">
+        <nav aria-label={`Explore ${config.siteName}`}>
           <h2>{t("footer_explore")}</h2>
           <Link href="/shop">{t("footer_all_products")}</Link>
           <Link href="/categories">{t("footer_by_category")}</Link>
@@ -170,9 +170,9 @@ export function Footer({ config }: { config: CmsConfig }) {
       </div>
       <div className="container footer-bottom">
         <span>
-          © {formatNumber(new Date().getUTCFullYear())} DS Mart. {t("footer_rights")}
+          {settings.footer?.copyright ?? `© ${formatNumber(new Date().getUTCFullYear())} ${config.siteName}. ${t("footer_rights")}`}
         </span>
-        <span>{t("footer_tagline")}</span>
+        <span>{settings.tagline ?? (config.siteName === "DS Mart" ? t("footer_tagline") : config.siteName)}</span>
       </div>
     </footer>
   );

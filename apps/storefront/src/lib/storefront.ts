@@ -248,9 +248,12 @@ function record(x: unknown): x is Record<string, unknown> {
 }
 /**
  * Resolves the backend API base URL with production-first fallback.
- * Includes /api/v1; server-side only.
+ * Includes /api/v1. Browser callers use only the explicit build-time public URL.
  */
 export function resolveApiBaseUrl(): string {
+  if (typeof window !== 'undefined') {
+    return (process.env.NEXT_PUBLIC_STOREFRONT_API_URL || 'https://api.dsmart.digislashagency.com/api/v1').replace(/\/$/, '');
+  }
   if (process.env.STOREFRONT_API_BASE_URL?.trim()) {
     return process.env.STOREFRONT_API_BASE_URL.trim().replace(/\/$/, "");
   }
@@ -299,7 +302,7 @@ export function resolveMediaOrigin(): string {
   return "http://localhost:4000";
 }
 
-/** API base includes /api/v1; server-side only. */
+/** API base includes /api/v1; safe for shared native cart/media helpers. */
 const apiBase = resolveApiBaseUrl();
 async function getJson(path: string): Promise<unknown> {
   try {
@@ -415,6 +418,7 @@ export function product(v: unknown): Product | null {
   const price = asDecimal(v.effectivePrice);
   if (price === null) return null;
   const normal = asDecimal(v.price);
+  const compareAt = asDecimal(v.compareAtPrice);
   const availableStock =
     typeof v.availableStock === "number" &&
     Number.isSafeInteger(v.availableStock)
@@ -476,7 +480,7 @@ export function product(v: unknown): Product | null {
       (a, b) => Number(b.isPrimary) - Number(a.isPrimary),
     ),
     price,
-    compareAtPrice: normal !== null && normal > price ? normal : null,
+    compareAtPrice: compareAt !== null && compareAt > price ? compareAt : normal !== null && normal > price ? normal : null,
     currency: "BDT",
     inStock: availableStock > 0,
     availableStock,

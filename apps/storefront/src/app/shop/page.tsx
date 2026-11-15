@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { getCategories, getProductPage } from "../../lib/storefront";
 import { ProductCard } from "../../components/home-sections";
+import { getSiteContext } from '../../lib/cms-site';
+import { PublishedVisualRegion } from '../../components/site-region';
 export const metadata = { title: "Shop all products" };
 type Props = {
   searchParams: Promise<{
@@ -14,7 +16,9 @@ type Props = {
   }>;
 };
 async function Content({ searchParams }: Props) {
+  const site = await getSiteContext({ route: 'shop' });
   const params = await searchParams;
+  if (site?.body) return <main id="main" className="cms-page"><PublishedVisualRegion site={site} region="body" context={{ route: 'shop' }} query={params} /></main>;
   const page = Math.max(
     1,
     Math.min(100000, Math.floor(Number(params.page) || 1)),

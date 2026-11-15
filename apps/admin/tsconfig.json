@@ -36,7 +36,11 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts",
     ".next-catalog-validation/types/**/*.ts",
-    ".next-catalog-validation/dev/types/**/*.ts"
+    ".next-catalog-validation/dev/types/**/*.ts",
+    ".next-builder-lab/types/**/*.ts",
+    ".next-builder-lab/dev/types/**/*.ts",
+    ".next-builder-lab-build/types/**/*.ts",
+    ".next-builder-lab-build/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

@@ -1,0 +1,64 @@
+.visual-start {
+  padding: 2rem;
+  display: grid;
+  gap: 1rem;
+}
+.visual-saved-preview { inset: 2rem; display: flex; flex-direction: column; }
+.visual-saved-preview iframe { width: 100%; flex: 1; min-height: 65vh; border: 1px solid #cbd5e1; }
+.visual-error {
+  position: fixed;
+  z-index: 80;
+  left: max(1rem, 20%);
+  right: max(1rem, 20%);
+  bottom: 1rem;
+  max-height: 25vh;
+  overflow: auto;
+  pointer-events: none;
+  padding: 0.8rem;
+  color: #991b1b;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+}
+.visual-history,
+.visual-modal {
+  position: fixed;
+  z-index: 90;
+  inset: 6rem 15%;
+  overflow: auto;
+  padding: 1.5rem;
+  background: #fff;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 20px 60px #0004;
+}
+.visual-history header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.visual-history button,
+.visual-start button {
+  margin: 0.4rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.4rem;
+  padding: 0.5rem;
+  background: white;
+  color: #0f172a;
+}
+.visual-history button:disabled {
+  opacity: 0.4;
+}
+.visual-history section {
+  margin-top: 1rem;
+  border-top: 1px solid #cbd5e1;
+}
+.visual-editor .lab-toolbar input {
+  background: #fff;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+  padding: 0.3rem;
+  max-width: 12rem;
+}
+.visual-editor {
+  min-height: 100vh;
+}

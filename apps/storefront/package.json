@@ -10,10 +10,13 @@
     "test:product": "node scripts/verify-product.mjs",
     "test:analytics": "node scripts/verify-analytics.mjs",
     "test:hero": "node scripts/verify-hero.mjs",
-    "test:tracking": "node scripts/verify-tracking.mjs"
+    "test:tracking": "node scripts/verify-tracking.mjs",
+    "test:cms": "node scripts/verify-cms.mjs"
   },
   "dependencies": {
     "@commerce/product-content": "workspace:*",
+    "@commerce/visual-renderer": "workspace:*",
+    "@commerce/visual-document": "workspace:*",
     "next": "16.4.3",
     "react": "19.3.0",
     "react-dom": "19.3.0"

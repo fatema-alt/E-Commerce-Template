@@ -8,6 +8,8 @@
   "type": "module",
   "scripts": {
     "build": "nest build",
+    "test:artifact": "node scripts/verify-api-artifact.mjs",
+    "test:visual-cms:e2e": "node scripts/verify-visual-cms-e2e.mjs",
     "deploy": "nest deploy",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start",
@@ -53,7 +55,8 @@
     "multer": "^2.4.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
-    "sharp": "0.34.5"
+    "sharp": "0.34.5",
+    "@commerce/visual-document": "workspace:*"
   },
   "devDependencies": {
     "@nestjs/cli": "^12.0.0",
