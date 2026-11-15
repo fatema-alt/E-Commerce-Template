@@ -30,6 +30,11 @@ export class VisualDraftSession {
   readonly lifecycleEnabled: boolean;
   readonly siteDesignEnabled: boolean;
   readonly commerceEnabled: boolean;
+  readonly autosaveEnabled: boolean;
+  readonly retrySafe: boolean;
+  readonly previewSessionsEnabled: boolean;
+  private pending: { submitted: VisualDocument; revision: number; id: string; reason: 'manual' | 'autosave' } | null = null;
+  retryAvailable = false;
   private saved: string;
   busy: "save" | "restore" | "lifecycle" | null = null;
   blocked = false;
@@ -52,6 +57,9 @@ export class VisualDraftSession {
     this.lifecycleEnabled = loaded.lifecycleEnabled === true;
     this.siteDesignEnabled = loaded.siteDesignEnabled === true;
     this.commerceEnabled = loaded.commerceEnabled === true;
+    this.autosaveEnabled = loaded.autosaveEnabled === true;
+    this.retrySafe = loaded.retrySafe === true;
+    this.previewSessionsEnabled = loaded.previewSessionsEnabled === true;
     this.saved = loaded.revision === 0 ? "" : fingerprint(this.document);
   }
   subscribe = (listener: () => void) => {
@@ -90,10 +98,12 @@ export class VisualDraftSession {
   }
   change = (data: Data) => {
     this.data = data;
+    if (!this.blocked) this.error = '';
     this.emit();
   };
   title = (title: string) => {
     this.document = { ...this.document, title };
+    if (!this.blocked) this.error = '';
     this.emit();
   };
   private fail(error: unknown, writeAttempted: boolean) {
@@ -112,13 +122,15 @@ export class VisualDraftSession {
         error.status === 401 ||
         error.status === 403);
   }
-  save = async (data: Data) => {
+  save = async (data: Data, reason: 'manual' | 'autosave' = 'manual') => {
     if (this.busy || this.blocked)
       throw Error("Finish the current operation or reload first.");
     this.data = data;
     let attempted = false;
     try {
       const submitted = this.canonical();
+      if (reason === 'autosave' && !this.dirty) return;
+      this.pending = { submitted, revision: this.revision, id: this.retrySafe ? crypto.randomUUID() : '', reason };
       this.busy = "save";
       this.error = "";
       this.emit();
@@ -127,19 +139,39 @@ export class VisualDraftSession {
         await this.request(`${this.key}/draft`, "PUT", {
           content: submitted,
           expectedRevision: this.revision,
+          ...(this.retrySafe ? { operationId: this.pending.id, reason } : {}),
         }),
         this.revision,
       );
       this.revision = ack.revision;
       this.version = ack.version;
       this.saved = fingerprint(submitted);
+      this.pending = null;
+      this.retryAvailable = false;
     } catch (error) {
       this.fail(error, attempted);
+      this.retryAvailable = !!this.pending && this.retrySafe && attempted && (error instanceof VisualApiError ? error.status === 0 || error.status >= 500 : true);
+      if (!this.retryAvailable) this.pending = null;
       throw error;
     } finally {
       this.busy = null;
       this.emit();
     }
+  };
+  retry = async () => {
+    if (!this.retryAvailable || !this.pending || this.busy) throw Error('No retryable save');
+    const operation = this.pending;
+    this.busy = 'save'; this.emit();
+    try {
+      const ack = saveResponse(await this.request(`${this.key}/draft`, 'PUT', { content: operation.submitted, expectedRevision: operation.revision, operationId: operation.id, reason: operation.reason }), operation.revision);
+      this.revision = ack.revision; this.version = ack.version; this.saved = fingerprint(operation.submitted);
+      this.pending = null; this.retryAvailable = false; this.blocked = false; this.error = '';
+    } catch (error) {
+      this.fail(error, true);
+      this.retryAvailable = error instanceof VisualApiError ? error.status === 0 || error.status >= 500 : true;
+      if (!this.retryAvailable) this.pending = null;
+      throw error;
+    } finally { this.busy = null; this.emit(); }
   };
   restore = async (sourceVersion: number) => {
     if (this.busy || this.blocked)

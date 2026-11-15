@@ -7,7 +7,7 @@ export async function proxy(request: NextRequest) {
   if (request.nextUrl.pathname.startsWith(visualPreviewPrefix) || request.nextUrl.pathname.startsWith(templatePreviewPrefix)) {
     try {
       const { key, version, kind } = previewIdentity(request.nextUrl.pathname);
-      await loadVisualPreview(key, version, request.headers.get("cookie") || "", kind);
+      await loadVisualPreview(key, version, request.headers.get("cookie") || "", kind, request.nextUrl.searchParams.get('grant') || undefined, request.nextUrl.searchParams.get('productId') || undefined);
       const response = NextResponse.next();
       response.headers.set("Cache-Control", "private, no-store");
       response.headers.set("X-Robots-Tag", "noindex, nofollow");

@@ -4,6 +4,8 @@ import { PrismaClient } from '../generated/prisma/client.js';
 import { CmsService } from './cms.service.js';
 import { CmsVisualService } from './cms-visual.service.js';
 import { CmsMediaController } from './cms-media.controller.js';
+import { CmsPreviewController } from './cms-preview.controller.js';
+import { createHash } from 'node:crypto';
 
 describe.skipIf(!process.env.CMS_TEST_DATABASE_URL)('Visual CMS PostgreSQL lifecycle and races', () => {
   let db: PrismaClient, cms: CmsService, visual: CmsVisualService, actor: string;
@@ -20,6 +22,57 @@ describe.skipIf(!process.env.CMS_TEST_DATABASE_URL)('Visual CMS PostgreSQL lifec
   });
   afterAll(async () => { await db?.$disconnect(); });
   afterEach(() => vi.unstubAllEnvs());
+  it('persists library captions and original filenames in the asset projection', async () => {
+    const asset = await db.cmsMediaAsset.create({ data: { storageKey: `cms/${randomUUID()}.webp`, url: '/uploads/cms/retained.webp', mimeType: 'image/webp', bytes: 100, uploadedBy: actor, originalFilename: 'Original image.webp' } });
+    const controller = new CmsMediaController({} as never, db as never);
+    await controller.metadata(asset.id, { altText: 'Library alternative', caption: 'Library caption' });
+    const library = await cms.media({ page: 1, limit: 100 } as never);
+    expect(library.items.find((row) => row.id === asset.id)).toMatchObject({ caption: 'Library caption', originalFilename: 'Original image.webp' });
+  });
+  it('binds durable previews to actor/session/version, rejects scope changes, expiry and revocation', async () => {
+    vi.stubEnv('CMS_VISUAL_PREVIEW_SESSIONS_ENABLED', 'true');
+    const name = key(), saved = await visual.save(name, content('Pinned preview'), 0, actor);
+    const token = randomUUID();
+    const session = await db.adminSession.create({ data: { userId: actor, tokenHash: createHash('sha256').update(token).digest('hex'), expiresAt: new Date(Date.now() + 3600000) } });
+    const req = { headers: { cookie: `commerce_admin_session=${token}` }, admin: { id: actor } } as never;
+    const controller = new CmsPreviewController(db as never);
+    const grant = await controller.create({ kind: 'PAGE', key: name, version: saved.version, expectedRevision: saved.revision }, req);
+    expect(grant.token).toMatch(/^[a-f0-9]{64}$/);
+    expect((await controller.read(grant.id, grant.token, req)).version).toBe(1);
+    expect((await db.cmsPreviewSession.findUniqueOrThrow({ where: { id: grant.id } })).tokenHash).not.toBe(grant.token);
+    await expect(controller.read(grant.id, '0'.repeat(64), req)).rejects.toThrow();
+    await expect(controller.create({ kind: 'PAGE', key: name, version: 1, expectedRevision: 0 }, req)).rejects.toThrow();
+    const otherToken = randomUUID();
+    await db.adminSession.create({ data: { userId: actor, tokenHash: createHash('sha256').update(otherToken).digest('hex'), expiresAt: new Date(Date.now() + 3600000) } });
+    await expect(controller.read(grant.id, grant.token, { headers: { cookie: `commerce_admin_session=${otherToken}` }, admin: { id: actor } } as never)).rejects.toThrow();
+    await db.cmsPreviewSession.createMany({ data: Array.from({ length: 19 }, () => ({ tokenHash: createHash('sha256').update(randomUUID()).digest('hex'), actorId: actor, sessionId: session.id, kind: 'PAGE', key: name, versionId: saved.versionId, expiresAt: new Date(Date.now() + 60000) })) });
+    await expect(controller.create({ kind: 'PAGE', key: name, version: 1, expectedRevision: 1 }, req)).rejects.toMatchObject({ status: 429 });
+    await db.cmsPreviewSession.update({ where: { id: grant.id }, data: { expiresAt: new Date(Date.now() - 1000) } });
+    await expect(controller.read(grant.id, grant.token, req)).rejects.toThrow();
+    await db.cmsPreviewSession.update({ where: { id: grant.id }, data: { expiresAt: new Date(Date.now() + 60000) } });
+    await db.adminSession.update({ where: { id: session.id }, data: { revokedAt: new Date() } });
+    await expect(controller.read(grant.id, grant.token, req)).rejects.toThrow();
+    expect((await visual.load(name)).revision).toBe(1);
+  });
+  it('persists immutable idempotency receipts and rejects changed retry bodies/actors', async () => {
+    vi.stubEnv('CMS_VISUAL_AUTOSAVE_ENABLED', 'true');
+    const name = key(), operation = { id: randomUUID(), reason: 'manual' as const };
+    const first = await visual.save(name, content('Receipt'), 0, actor, operation);
+    expect(await visual.save(name, content('Receipt'), 0, actor, operation)).toEqual(first);
+    await expect(visual.save(name, content('Different'), 0, actor, operation)).rejects.toThrow('different content or actor');
+    await expect(visual.save(name, content('Receipt'), 0, randomUUID(), operation)).rejects.toThrow('different content or actor');
+    expect(await db.cmsVersion.count({ where: { documentId: first.documentId } })).toBe(1);
+    await expect(db.$executeRaw`DELETE FROM cms_save_operations WHERE "documentId" = ${first.documentId}`).rejects.toThrow();
+    const attempts = await Promise.allSettled([visual.save(name, content('Concurrent'), 1, actor, { id: randomUUID(), reason: 'manual' }), visual.save(name, content('Concurrent'), 1, actor, { id: randomUUID(), reason: 'manual' })]);
+    expect(attempts.filter((attempt) => attempt.status === 'fulfilled')).toHaveLength(1);
+    await expect(visual.save(name, content('Too fast'), 2, actor, { id: randomUUID(), reason: 'autosave' })).rejects.toMatchObject({ status: 429 });
+    expect((await visual.load(name)).revision).toBe(2);
+    const concurrentKey = key(), identical = { id: randomUUID(), reason: 'manual' as const };
+    const retries = await Promise.allSettled([visual.save(concurrentKey, content('Same request'), 0, actor, identical), visual.save(concurrentKey, content('Same request'), 0, actor, identical)]);
+    expect(retries.some((result) => result.status === 'fulfilled')).toBe(true);
+    const repeated = await visual.save(concurrentKey, content('Same request'), 0, actor, identical);
+    expect(await db.cmsVersion.count({ where: { documentId: repeated.documentId } })).toBe(1);
+  });
   it('publishes exact versions, preserves publication/schedule on restore, and keeps draft edits private', async () => {
     vi.stubEnv('CMS_VISUAL_PAGES_ENABLED', 'true');
     const name = key();

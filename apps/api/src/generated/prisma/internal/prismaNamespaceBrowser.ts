@@ -81,6 +81,8 @@ export const ModelName = {
   OrderStockReservation: 'OrderStockReservation',
   OrderIdempotencyKey: 'OrderIdempotencyKey',
   CmsDocument: 'CmsDocument',
+  CmsSaveOperation: 'CmsSaveOperation',
+  CmsPreviewSession: 'CmsPreviewSession',
   CmsVersion: 'CmsVersion',
   CmsVersionDependency: 'CmsVersionDependency',
   CmsAuditEvent: 'CmsAuditEvent',
@@ -675,6 +677,40 @@ export const CmsDocumentScalarFieldEnum = {
 export type CmsDocumentScalarFieldEnum = (typeof CmsDocumentScalarFieldEnum)[keyof typeof CmsDocumentScalarFieldEnum]
 
 
+export const CmsSaveOperationScalarFieldEnum = {
+  kind: 'kind',
+  key: 'key',
+  operationId: 'operationId',
+  actorId: 'actorId',
+  requestHash: 'requestHash',
+  documentId: 'documentId',
+  versionId: 'versionId',
+  revision: 'revision',
+  version: 'version',
+  contentHash: 'contentHash',
+  createdAt: 'createdAt'
+} as const
+
+export type CmsSaveOperationScalarFieldEnum = (typeof CmsSaveOperationScalarFieldEnum)[keyof typeof CmsSaveOperationScalarFieldEnum]
+
+
+export const CmsPreviewSessionScalarFieldEnum = {
+  id: 'id',
+  tokenHash: 'tokenHash',
+  actorId: 'actorId',
+  sessionId: 'sessionId',
+  kind: 'kind',
+  key: 'key',
+  versionId: 'versionId',
+  designVersionId: 'designVersionId',
+  productId: 'productId',
+  expiresAt: 'expiresAt',
+  createdAt: 'createdAt'
+} as const
+
+export type CmsPreviewSessionScalarFieldEnum = (typeof CmsPreviewSessionScalarFieldEnum)[keyof typeof CmsPreviewSessionScalarFieldEnum]
+
+
 export const CmsVersionScalarFieldEnum = {
   id: 'id',
   documentId: 'documentId',
@@ -718,6 +754,8 @@ export const CmsMediaAssetScalarFieldEnum = {
   width: 'width',
   height: 'height',
   altText: 'altText',
+  caption: 'caption',
+  originalFilename: 'originalFilename',
   url: 'url',
   thumbnailUrl: 'thumbnailUrl',
   deletedAt: 'deletedAt',

@@ -193,6 +193,29 @@ assert.equal(
 );
 let release,
   writes = 0;
+{
+  const attempts = [];
+  const durable = new VisualDraftSession('about', { ...loaded, retrySafe: true, autosaveEnabled: true }, catalog, async (_path, _method, body) => {
+    attempts.push(structuredClone(body));
+    if (attempts.length === 1) throw new VisualApiError(0, 'Acknowledgement lost');
+    return { revision: 2, version: 2, versionId: 'v2', contentHash: 'hash2' };
+  });
+  durable.title('Autosaved snapshot');
+  await assert.rejects(durable.save(durable.data, 'autosave'));
+  assert.equal(durable.retryAvailable, true);
+  durable.title('New edit while blocked');
+  await durable.retry();
+  assert.deepEqual(attempts[0], attempts[1], 'retry reuses the exact operation/body/revision');
+  assert.equal(attempts[0].reason, 'autosave'); assert.match(attempts[0].operationId, /^[0-9a-f-]{36}$/);
+  assert.equal(durable.dirty, true, 'old acknowledgement cannot mark newer edits saved');
+  assert.equal(durable.blocked, false);
+  const conflict = new VisualDraftSession('about', { ...loaded, retrySafe: true, autosaveEnabled: true }, catalog, async () => { throw new VisualApiError(409, 'Conflict'); });
+  conflict.title('Local work'); await assert.rejects(conflict.save(conflict.data, 'autosave'));
+  assert.equal(conflict.blocked, true); assert.equal(conflict.retryAvailable, false); await assert.rejects(conflict.retry());
+  let count = 0;
+  const unchanged = new VisualDraftSession('about', { ...loaded, retrySafe: true }, catalog, async () => { count++; });
+  await unchanged.save(unchanged.data, 'autosave'); assert.equal(count, 0);
+}
 const session = new VisualDraftSession(
   "about",
   loaded,

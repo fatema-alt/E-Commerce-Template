@@ -77,12 +77,13 @@ export class CmsVisualController {
     @Body() body: unknown,
     @Req() req: AdminRequest,
   ) {
-    const dto = visualDraftBody(body);
+    const dto = visualDraftBody(body, true);
     return this.visual.save(
       key,
       dto.content,
       dto.expectedRevision,
       req.admin!.id,
+      dto.operation,
     );
   }
   @Get(':key/versions')

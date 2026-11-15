@@ -46,6 +46,8 @@ export type CmsMediaAssetMinAggregateOutputType = {
   width: number | null
   height: number | null
   altText: string | null
+  caption: string | null
+  originalFilename: string | null
   url: string | null
   thumbnailUrl: string | null
   deletedAt: Date | null
@@ -61,6 +63,8 @@ export type CmsMediaAssetMaxAggregateOutputType = {
   width: number | null
   height: number | null
   altText: string | null
+  caption: string | null
+  originalFilename: string | null
   url: string | null
   thumbnailUrl: string | null
   deletedAt: Date | null
@@ -76,6 +80,8 @@ export type CmsMediaAssetCountAggregateOutputType = {
   width: number
   height: number
   altText: number
+  caption: number
+  originalFilename: number
   url: number
   thumbnailUrl: number
   deletedAt: number
@@ -105,6 +111,8 @@ export type CmsMediaAssetMinAggregateInputType = {
   width?: true
   height?: true
   altText?: true
+  caption?: true
+  originalFilename?: true
   url?: true
   thumbnailUrl?: true
   deletedAt?: true
@@ -120,6 +128,8 @@ export type CmsMediaAssetMaxAggregateInputType = {
   width?: true
   height?: true
   altText?: true
+  caption?: true
+  originalFilename?: true
   url?: true
   thumbnailUrl?: true
   deletedAt?: true
@@ -135,6 +145,8 @@ export type CmsMediaAssetCountAggregateInputType = {
   width?: true
   height?: true
   altText?: true
+  caption?: true
+  originalFilename?: true
   url?: true
   thumbnailUrl?: true
   deletedAt?: true
@@ -237,6 +249,8 @@ export type CmsMediaAssetGroupByOutputType = {
   width: number | null
   height: number | null
   altText: string | null
+  caption: string | null
+  originalFilename: string | null
   url: string | null
   thumbnailUrl: string | null
   deletedAt: Date | null
@@ -275,6 +289,8 @@ export type CmsMediaAssetWhereInput = {
   width?: Prisma.IntNullableFilter<"CmsMediaAsset"> | number | null
   height?: Prisma.IntNullableFilter<"CmsMediaAsset"> | number | null
   altText?: Prisma.StringNullableFilter<"CmsMediaAsset"> | string | null
+  caption?: Prisma.StringNullableFilter<"CmsMediaAsset"> | string | null
+  originalFilename?: Prisma.StringNullableFilter<"CmsMediaAsset"> | string | null
   url?: Prisma.StringNullableFilter<"CmsMediaAsset"> | string | null
   thumbnailUrl?: Prisma.StringNullableFilter<"CmsMediaAsset"> | string | null
   deletedAt?: Prisma.DateTimeNullableFilter<"CmsMediaAsset"> | Date | string | null
@@ -291,6 +307,8 @@ export type CmsMediaAssetOrderByWithRelationInput = {
   width?: Prisma.SortOrderInput | Prisma.SortOrder
   height?: Prisma.SortOrderInput | Prisma.SortOrder
   altText?: Prisma.SortOrderInput | Prisma.SortOrder
+  caption?: Prisma.SortOrderInput | Prisma.SortOrder
+  originalFilename?: Prisma.SortOrderInput | Prisma.SortOrder
   url?: Prisma.SortOrderInput | Prisma.SortOrder
   thumbnailUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   deletedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -310,6 +328,8 @@ export type CmsMediaAssetWhereUniqueInput = Prisma.AtLeast<{
   width?: Prisma.IntNullableFilter<"CmsMediaAsset"> | number | null
   height?: Prisma.IntNullableFilter<"CmsMediaAsset"> | number | null
   altText?: Prisma.StringNullableFilter<"CmsMediaAsset"> | string | null
+  caption?: Prisma.StringNullableFilter<"CmsMediaAsset"> | string | null
+  originalFilename?: Prisma.StringNullableFilter<"CmsMediaAsset"> | string | null
   url?: Prisma.StringNullableFilter<"CmsMediaAsset"> | string | null
   thumbnailUrl?: Prisma.StringNullableFilter<"CmsMediaAsset"> | string | null
   deletedAt?: Prisma.DateTimeNullableFilter<"CmsMediaAsset"> | Date | string | null
@@ -326,6 +346,8 @@ export type CmsMediaAssetOrderByWithAggregationInput = {
   width?: Prisma.SortOrderInput | Prisma.SortOrder
   height?: Prisma.SortOrderInput | Prisma.SortOrder
   altText?: Prisma.SortOrderInput | Prisma.SortOrder
+  caption?: Prisma.SortOrderInput | Prisma.SortOrder
+  originalFilename?: Prisma.SortOrderInput | Prisma.SortOrder
   url?: Prisma.SortOrderInput | Prisma.SortOrder
   thumbnailUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   deletedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -349,6 +371,8 @@ export type CmsMediaAssetScalarWhereWithAggregatesInput = {
   width?: Prisma.IntNullableWithAggregatesFilter<"CmsMediaAsset"> | number | null
   height?: Prisma.IntNullableWithAggregatesFilter<"CmsMediaAsset"> | number | null
   altText?: Prisma.StringNullableWithAggregatesFilter<"CmsMediaAsset"> | string | null
+  caption?: Prisma.StringNullableWithAggregatesFilter<"CmsMediaAsset"> | string | null
+  originalFilename?: Prisma.StringNullableWithAggregatesFilter<"CmsMediaAsset"> | string | null
   url?: Prisma.StringNullableWithAggregatesFilter<"CmsMediaAsset"> | string | null
   thumbnailUrl?: Prisma.StringNullableWithAggregatesFilter<"CmsMediaAsset"> | string | null
   deletedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"CmsMediaAsset"> | Date | string | null
@@ -364,6 +388,8 @@ export type CmsMediaAssetCreateInput = {
   width?: number | null
   height?: number | null
   altText?: string | null
+  caption?: string | null
+  originalFilename?: string | null
   url?: string | null
   thumbnailUrl?: string | null
   deletedAt?: Date | string | null
@@ -380,6 +406,8 @@ export type CmsMediaAssetUncheckedCreateInput = {
   width?: number | null
   height?: number | null
   altText?: string | null
+  caption?: string | null
+  originalFilename?: string | null
   url?: string | null
   thumbnailUrl?: string | null
   deletedAt?: Date | string | null
@@ -396,6 +424,8 @@ export type CmsMediaAssetUpdateInput = {
   width?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   height?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   altText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  caption?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  originalFilename?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   thumbnailUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -412,6 +442,8 @@ export type CmsMediaAssetUncheckedUpdateInput = {
   width?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   height?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   altText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  caption?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  originalFilename?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   thumbnailUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -428,6 +460,8 @@ export type CmsMediaAssetCreateManyInput = {
   width?: number | null
   height?: number | null
   altText?: string | null
+  caption?: string | null
+  originalFilename?: string | null
   url?: string | null
   thumbnailUrl?: string | null
   deletedAt?: Date | string | null
@@ -443,6 +477,8 @@ export type CmsMediaAssetUpdateManyMutationInput = {
   width?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   height?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   altText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  caption?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  originalFilename?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   thumbnailUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -458,6 +494,8 @@ export type CmsMediaAssetUncheckedUpdateManyInput = {
   width?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   height?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   altText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  caption?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  originalFilename?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   thumbnailUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -473,6 +511,8 @@ export type CmsMediaAssetCountOrderByAggregateInput = {
   width?: Prisma.SortOrder
   height?: Prisma.SortOrder
   altText?: Prisma.SortOrder
+  caption?: Prisma.SortOrder
+  originalFilename?: Prisma.SortOrder
   url?: Prisma.SortOrder
   thumbnailUrl?: Prisma.SortOrder
   deletedAt?: Prisma.SortOrder
@@ -494,6 +534,8 @@ export type CmsMediaAssetMaxOrderByAggregateInput = {
   width?: Prisma.SortOrder
   height?: Prisma.SortOrder
   altText?: Prisma.SortOrder
+  caption?: Prisma.SortOrder
+  originalFilename?: Prisma.SortOrder
   url?: Prisma.SortOrder
   thumbnailUrl?: Prisma.SortOrder
   deletedAt?: Prisma.SortOrder
@@ -509,6 +551,8 @@ export type CmsMediaAssetMinOrderByAggregateInput = {
   width?: Prisma.SortOrder
   height?: Prisma.SortOrder
   altText?: Prisma.SortOrder
+  caption?: Prisma.SortOrder
+  originalFilename?: Prisma.SortOrder
   url?: Prisma.SortOrder
   thumbnailUrl?: Prisma.SortOrder
   deletedAt?: Prisma.SortOrder
@@ -549,6 +593,8 @@ export type CmsMediaAssetCreateWithoutReferencesInput = {
   width?: number | null
   height?: number | null
   altText?: string | null
+  caption?: string | null
+  originalFilename?: string | null
   url?: string | null
   thumbnailUrl?: string | null
   deletedAt?: Date | string | null
@@ -564,6 +610,8 @@ export type CmsMediaAssetUncheckedCreateWithoutReferencesInput = {
   width?: number | null
   height?: number | null
   altText?: string | null
+  caption?: string | null
+  originalFilename?: string | null
   url?: string | null
   thumbnailUrl?: string | null
   deletedAt?: Date | string | null
@@ -595,6 +643,8 @@ export type CmsMediaAssetUpdateWithoutReferencesInput = {
   width?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   height?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   altText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  caption?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  originalFilename?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   thumbnailUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -610,6 +660,8 @@ export type CmsMediaAssetUncheckedUpdateWithoutReferencesInput = {
   width?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   height?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   altText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  caption?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  originalFilename?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   thumbnailUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -656,6 +708,8 @@ export type CmsMediaAssetSelect<ExtArgs extends runtime.Types.Extensions.Interna
   width?: boolean
   height?: boolean
   altText?: boolean
+  caption?: boolean
+  originalFilename?: boolean
   url?: boolean
   thumbnailUrl?: boolean
   deletedAt?: boolean
@@ -673,6 +727,8 @@ export type CmsMediaAssetSelectCreateManyAndReturn<ExtArgs extends runtime.Types
   width?: boolean
   height?: boolean
   altText?: boolean
+  caption?: boolean
+  originalFilename?: boolean
   url?: boolean
   thumbnailUrl?: boolean
   deletedAt?: boolean
@@ -688,6 +744,8 @@ export type CmsMediaAssetSelectUpdateManyAndReturn<ExtArgs extends runtime.Types
   width?: boolean
   height?: boolean
   altText?: boolean
+  caption?: boolean
+  originalFilename?: boolean
   url?: boolean
   thumbnailUrl?: boolean
   deletedAt?: boolean
@@ -703,6 +761,8 @@ export type CmsMediaAssetSelectScalar = {
   width?: boolean
   height?: boolean
   altText?: boolean
+  caption?: boolean
+  originalFilename?: boolean
   url?: boolean
   thumbnailUrl?: boolean
   deletedAt?: boolean
@@ -710,7 +770,7 @@ export type CmsMediaAssetSelectScalar = {
   createdAt?: boolean
 }
 
-export type CmsMediaAssetOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "storageKey" | "mimeType" | "bytes" | "width" | "height" | "altText" | "url" | "thumbnailUrl" | "deletedAt" | "uploadedBy" | "createdAt", ExtArgs["result"]["cmsMediaAsset"]>
+export type CmsMediaAssetOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "storageKey" | "mimeType" | "bytes" | "width" | "height" | "altText" | "caption" | "originalFilename" | "url" | "thumbnailUrl" | "deletedAt" | "uploadedBy" | "createdAt", ExtArgs["result"]["cmsMediaAsset"]>
 export type CmsMediaAssetInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   references?: boolean | Prisma.CmsMediaAsset$referencesArgs<ExtArgs>
   _count?: boolean | Prisma.CmsMediaAssetCountOutputTypeDefaultArgs<ExtArgs>
@@ -731,6 +791,8 @@ export type $CmsMediaAssetPayload<ExtArgs extends runtime.Types.Extensions.Inter
     width: number | null
     height: number | null
     altText: string | null
+    caption: string | null
+    originalFilename: string | null
     url: string | null
     thumbnailUrl: string | null
     deletedAt: Date | null
@@ -1167,6 +1229,8 @@ export interface CmsMediaAssetFieldRefs {
   readonly width: Prisma.FieldRef<"CmsMediaAsset", 'Int'>
   readonly height: Prisma.FieldRef<"CmsMediaAsset", 'Int'>
   readonly altText: Prisma.FieldRef<"CmsMediaAsset", 'String'>
+  readonly caption: Prisma.FieldRef<"CmsMediaAsset", 'String'>
+  readonly originalFilename: Prisma.FieldRef<"CmsMediaAsset", 'String'>
   readonly url: Prisma.FieldRef<"CmsMediaAsset", 'String'>
   readonly thumbnailUrl: Prisma.FieldRef<"CmsMediaAsset", 'String'>
   readonly deletedAt: Prisma.FieldRef<"CmsMediaAsset", 'DateTime'>

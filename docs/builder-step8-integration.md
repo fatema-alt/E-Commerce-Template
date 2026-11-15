@@ -48,8 +48,9 @@ identity is attribution, not fabricated tenancy. Legacy documents are not
 automatically converted, and old Homepage Builder behavior remains available.
 Builder Lab routes, localStorage and temporary media remain isolated/development-only.
 
-Page/manual saves retain revision CAS and uncertain-write reconciliation. There
-is no autosave or operation-idempotency claim. Restore creates a new draft and
+Page/template saves retain revision CAS and uncertain-write reconciliation.
+Opt-in autosave and durable save-operation receipts are detailed in the completion
+addendum below. Restore creates a new draft and
 does not move publication/schedule pointers. Publication names an exact immutable
 version. Site releases atomically pin design/template versions and update managed
 publication pointers; generic independent publication is rejected. Scheduled
@@ -72,15 +73,19 @@ Admin previews show read-only real public data, never promoted fixture commerce.
 
 ## Database and asset safety
 
-Two additive migrations were authored and tested only on fresh disposable databases:
+Four additive migrations were authored and tested only on fresh disposable databases:
 
 1. `apps/api/prisma/migrations/20261114160000_visual_site_release/migration.sql`
    adds the four builder document kinds and immutable `CmsVersionDependency` rows.
 2. `apps/api/prisma/migrations/20261114180000_cms_operational_workers/migration.sql`
    adds `CmsConsumerCheckpoint` and `CmsMediaCleanupJob` with bounded counters.
+3. `apps/api/prisma/migrations/20261115120000_cms_save_operations/migration.sql`
+   adds immutable operation receipts and nullable media caption/original filename.
+4. `apps/api/prisma/migrations/20261115130000_cms_preview_sessions/migration.sql`
+   adds short-lived, session-bound exact-version preview grants.
 
 Existing JSON/history/publication rows are not rewritten. No production migration
-was run. All 24 repository migrations applied successfully to fresh PostgreSQL 17;
+was run. All 26 repository migrations applied successfully to fresh PostgreSQL 17;
 `prisma migrate status` reported up to date and `prisma validate` passed.
 
 Asset save/publish/delete share sorted locks and row protection. Any retained
@@ -89,8 +94,10 @@ and schedules. Tombstone and cleanup job commit together; failed storage deletio
 is retried. Metadata-commit compensation and grace-period orphan inspection cover
 object-storage/SQL transaction boundaries without pretending they are one transaction.
 Production image decoding/optimization and safe persistent URL policy are retained.
-Document occurrence captions/alt overrides survive conversion; there is no new
-production caption/video processing backend.
+Document occurrence captions/alt overrides survive conversion. Library captions
+and sanitized original filenames now persist independently; editing library
+metadata does not rewrite immutable document overrides. Video processing remains
+disabled until its decoding infrastructure is provisioned and verified.
 
 Optional workers are disabled until explicitly configured. The cache worker reads
 the durable feed in order, signs bounded events, and advances its checkpoint only
@@ -119,7 +126,7 @@ unrelated CDN or refresh already-open tabs; catalog inventory is not a CMS cache
   in the browser and retain private server configuration for SSR. A browser-mode
   regression and production-page error listeners protect that boundary.
 
-## Verification
+## Prior complete integration verification
 
 All heavy commands ran sequentially with bounded Node heaps and one build worker.
 
@@ -198,8 +205,8 @@ Production video decoder/probe/transcode infrastructure, actual S3 credentials a
 storage verification, deployed proxy/CDN behavior, backup/restore and rollback
 drills, production monitoring and payment gateways are unverified external gates.
 No production release was performed and no production-readiness claim is made.
-Live-linked reusable sections, multi-store tenancy, autosave/idempotent retry and
-Lab import automation are not enabled. `BUILDER_LIBRARY` remains fail-closed;
+Live-linked reusable sections, multi-store tenancy and Lab import automation
+are not enabled. `BUILDER_LIBRARY` remains fail-closed;
 existing local Lab template libraries were not connected to production.
 
 Exact source paths are recorded in [the file inventory](builder-step8-files.md).
@@ -212,3 +219,101 @@ corepack pnpm --filter api test:artifact
 # Set CMS_E2E_DATABASE_URL explicitly to that disposable database first.
 corepack pnpm --filter api test:visual-cms:e2e
 ```
+
+## Completion addendum — 2026-11-15
+
+The previous manual-only save boundary is superseded by the explicit request to
+finish the remaining implementation, including autosave. Existing Steps 2A–8C.2,
+legacy documents, commerce authority and development-only Lab protections remain.
+
+### Newly finished requirements
+
+- **Durable retry-safe saves:** immutable operation receipts commit in the same
+  serializable document-lock/CAS transaction as the version, references and audit.
+  Retrying the same UUID/body/actor returns its original acknowledgement; changing
+  the actor, body, reason or expected revision returns conflict. Concurrent retries
+  cannot create duplicate versions. A concurrent transaction may receive 409 and
+  must explicitly retry/reconcile; there is no silent revision rebase.
+- **Page and template autosave:** opt-in two-second debounce, one in-flight save,
+  unchanged-content suppression, server-side 1.5-second write spacing, offline
+  pause, dirty-snapshot acknowledgements and explicit same-operation retry after
+  uncertain writes. Invalid edits remain editable; conflicts/permission failures
+  block writes. History and preview/publication dialogs pause autosave. Preview and
+  publication first flush dirty content and refuse to proceed if newer edits remain.
+  Creating a new page still requires an explicit first manual save, then reload to
+  obtain server capabilities. Global Design/release managers retain manual saves.
+- **Durable preview sessions:** exact PAGE/template version, published design,
+  optional product context, actor and actual Admin session are pinned for at most
+  five minutes. Only token hashes persist. Creation has a per-actor rate limit;
+  bounded expired-grant cleanup preserves the rate window. Expiry, another session,
+  role revocation or a wrong token fails closed. The same-origin Admin exchange
+  uses bounded streaming input, CSRF/origin checks and a scoped HttpOnly secure
+  cookie. Browser JSON/URLs never receive the raw token. Both proxy and native
+  preview recheck grants; public Storefront rendering cannot consume them.
+- **Persistent media metadata:** captions and sanitized original filenames use
+  nullable additive columns. The production Media Manager edits bounded captions
+  and alt text. Existing occurrence-specific document metadata stays independent.
+  Existing image decoding/WebP optimization, retained references and cleanup remain.
+
+### Final verification of this addendum
+
+All commands ran sequentially with bounded heaps. Tests used disposable loopback
+PostgreSQL 17 databases; no deployed database or production content was touched.
+
+| Check | Actual result |
+| --- | --- |
+| Contract tests | 8 groups passed |
+| Existing Lab/adapter/renderer Node regression | Passed |
+| Production editor Node regression, including lost-ack retry/in-flight edits | Passed |
+| Full API suite without database URLs | 331 passed, 59 explicitly skipped |
+| Complete real PostgreSQL CMS suite | 120 passed, no skips |
+| Migration deployment/schema validation | All 26 migrations applied to fresh databases; validate/status passed |
+| API production build/build-config typecheck/artifact engine check | Passed |
+| Standalone Admin and Storefront typechecks | Passed |
+| Full API typecheck diagnostic | Only the existing five cross-root TS6059 diagnostics from the hero spec/Storefront imports |
+| Fresh Admin and Storefront production webpack builds | Passed compilation, TypeScript and static generation |
+| Focused changed Admin/API code and test lint | Passed, no new warnings |
+| Lab production-isolation smoke against final Admin artifact | Passed |
+| Production-artifact browser E2E | Passed with real API, database and persisted sessions |
+
+The final E2E preserves the previous manual editing/publication, catalog/cart,
+CAS/RBAC/413, release composition, responsive, restore, rollback and actual HTTP
+404 assertions. It adds real decoded image upload/caption persistence, forbidden
+preview origins/missing CSRF header, hashed-grant exchange/expiry, actual debounced
+autosave, offline/reconnect and save-before-preview. No browser JavaScript error
+was recorded. Uploaded images and all server processes belonged to the disposable
+test fixture; no order/payment was submitted or gateway contacted.
+The owned disposable database container was removed and Docker Desktop restored
+to its original stopped state. No user application or memory/pagefile setting was
+changed. A 512 MB full-API diagnostic attempt exhausted its heap; the sequential
+896 MB rerun completed and reported only the known TS6059 baseline above.
+
+An initial new E2E found that Next's internal localhost URL differed from the
+browser's public loopback origin. The exchange now checks configured public Admin
+origins (or actual request Host), retains CSRF/cross-site rejection, and forwards
+the validated public origin to the API. A new database metadata fixture initially
+omitted required uploader attribution; the fixture was corrected. No assertion,
+authorization check or validation was removed. The final unchanged-source E2E
+passed after rebuilding the affected artifact.
+
+Earlier full Lab browser results above remain historical; that expensive combined
+suite was not unnecessarily repeated for this production-only follow-up. The
+existing Lab Node suite and fresh-build production gates were rechecked. Source
+paths for this follow-up are appended to the linked inventory.
+
+### Remaining external gates and deliberate boundaries
+
+The implementation is reviewable, not a production deployment. Production video
+uploads remain blocked: no reviewed decoder/probe/transcode executable or isolated
+worker infrastructure is provisioned. No unverified video acceptance was added.
+S3 credentials/delivery, deployed HTTPS/session/reverse-proxy/CDN behavior, backup
+restore/rollback drills, monitoring and payment gateways still require operator
+verification. Apply the four additive migrations through deployment review and
+enable coherent feature flags; test artifacts use loopback origins and must be
+rebuilt for real public HTTPS origins. No production migration/publication occurred.
+
+Live-linked sections, multi-store tenancy and automatic Lab imports are separate
+design work, not hidden implementations. Production reusable-library documents
+remain fail-closed; local Lab libraries are never promoted automatically. These
+boundaries and the video/deployment blockers prevent an unqualified claim that
+every infrastructure-dependent production requirement is complete.

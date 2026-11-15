@@ -133,8 +133,9 @@ export class CmsVisualService {
             restoreToDraft: true,
             publish: visualPagesEnabled(),
             schedule: visualPagesEnabled(),
-            autosave: false,
-            retrySafe: false,
+            autosave: process.env.CMS_VISUAL_AUTOSAVE_ENABLED === 'true',
+            retrySafe: process.env.CMS_VISUAL_AUTOSAVE_ENABLED === 'true',
+            previewSessions: process.env.CMS_VISUAL_PREVIEW_SESSIONS_ENABLED === 'true',
             siteDesign: siteEnabled(),
           },
         };
@@ -142,7 +143,8 @@ export class CmsVisualService {
       { isolationLevel: 'RepeatableRead' },
     );
   }
-  async save(key: string, content: unknown, revision: number, actor: string) {
+  async save(key: string, content: unknown, revision: number, actor: string, operation?: { id: string; reason: 'manual' | 'autosave' }) {
+    if (operation && process.env.CMS_VISUAL_AUTOSAVE_ENABLED !== 'true') throw new BadRequestException('Durable visual saves are disabled');
     validateVisualPageKey(key);
     visualInteger(revision);
     return this.cms.draft(
@@ -151,6 +153,8 @@ export class CmsVisualService {
       canonicalDraft(content),
       revision,
       actor,
+      undefined,
+      operation,
     );
   }
   async publish(key: string, revision: number, actor: string, version: number, rollback = false) {

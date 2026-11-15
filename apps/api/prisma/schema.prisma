@@ -776,6 +776,42 @@ model CmsDocument {
   @@map("cms_documents")
 }
 
+// Immutable retry receipts; composite same-document version FK is in SQL.
+model CmsSaveOperation {
+  kind String
+  key String
+  operationId String
+  actorId String
+  requestHash String
+  documentId String
+  versionId String
+  revision Int
+  version Int
+  contentHash String
+  createdAt DateTime @default(now())
+  @@id([kind, key, operationId])
+  @@map("cms_save_operations")
+}
+
+// Short-lived preview grants bind an exact immutable version to a real session.
+// SQL defines restrictive version FKs and cascading session/user cleanup.
+model CmsPreviewSession {
+  id String @id @default(uuid())
+  tokenHash String @unique
+  actorId String
+  sessionId String
+  kind String
+  key String
+  versionId String
+  designVersionId String?
+  productId String?
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  @@index([actorId, createdAt], map: "cms_preview_actor_created_idx")
+  @@index([expiresAt], map: "cms_preview_expiry_idx")
+  @@map("cms_preview_sessions")
+}
+
 model CmsVersion {
   id           String @id @default(uuid())
   documentId   String
@@ -829,6 +865,8 @@ model CmsMediaAsset {
   width       Int?
   height      Int?
   altText     String?
+  caption     String?
+  originalFilename String?
   url         String?
   thumbnailUrl String?
   deletedAt   DateTime?

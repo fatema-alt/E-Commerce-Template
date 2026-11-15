@@ -713,3 +713,11 @@ bindings and operational workers are described in
 [the Step 8 integration report](builder-step8-integration.md). This does not
 authorize deployment or claim production infrastructure readiness; external
 video-processing/deployment gates are documented there.
+
+The 2026-11-15 completion follow-up adds opt-in PAGE/template autosave, immutable
+save-operation receipts, durable session-bound exact-version preview grants and
+persistent library captions/original filenames. Two further additive migrations
+were applied only to disposable PostgreSQL databases. The current report records
+real database, production-artifact browser and fresh build results, including
+remaining external video/deployment blockers. Its deployment guide describes
+migration order and coherent feature flags. No live deployment is authorized.

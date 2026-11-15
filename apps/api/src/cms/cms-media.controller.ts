@@ -58,6 +58,7 @@ export class CmsMediaController {
           width: metadata.width,
           height: metadata.height,
           uploadedBy: req.admin!.id,
+          originalFilename: Array.from(file.originalname ?? 'image', (character) => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127 || character === '/' || character === '\\' ? '_' : character).join('').slice(0, 255),
         },
       });
     } catch (error) {
@@ -73,30 +74,33 @@ export class CmsMediaController {
       !body ||
       typeof body !== 'object' ||
       Array.isArray(body) ||
-      Object.keys(body).length !== 1 ||
-      !Object.hasOwn(body, 'altText')
+      Object.keys(body).length === 0 ||
+      Object.keys(body).some((field) => !['altText', 'caption'].includes(field))
     )
-      throw new BadRequestException('Only altText may be updated');
-    const altText = (body as { altText: unknown }).altText;
+      throw new BadRequestException('Only altText and caption may be updated');
+    const update: { altText?: string; caption?: string } = {};
+    for (const [field, text] of Object.entries(body)) {
     if (
-      typeof altText !== 'string' ||
-      altText.length > 500 ||
-      [...altText].some((character) => {
+      typeof text !== 'string' ||
+      text.length > (field === 'caption' ? 2000 : 500) ||
+      [...text].some((character) => {
         const code = character.charCodeAt(0);
         return code < 32 && ![9, 10, 13].includes(code);
       })
     )
       throw new BadRequestException(
-        'Provide alternative text of at most 500 characters',
+        'Provide bounded text metadata without control characters',
       );
+      update[field as 'altText' | 'caption'] = text;
+    }
     return this.db.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'cms-asset:' + id}))`;
       const asset = await tx.cmsMediaAsset.findUnique({ where: { id } });
       if (!asset || asset.deletedAt)
         throw new NotFoundException('Asset not found');
-      await tx.cmsMediaAsset.update({ where: { id }, data: { altText } });
+      await tx.cmsMediaAsset.update({ where: { id }, data: update });
       // Updating library metadata never rewrites immutable occurrence overrides.
-      return { id, altText };
+      return { id, ...update };
     });
   }
 

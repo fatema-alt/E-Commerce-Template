@@ -27,6 +27,7 @@ function start(name, cwd, args, extra = {}) {
     NODE_OPTIONS: '--max-old-space-size=256 --max-semi-space-size=2', NODE_ENV: 'production',
     DATABASE_URL: database.href, ADMIN_ORIGINS: admin, CMS_VISUAL_PAGES_ENABLED: 'true',
     CMS_VISUAL_SITE_ENABLED: 'true', CMS_VISUAL_COMMERCE_ENABLED: 'true', CMS_SCHEDULER_ENABLED: 'false',
+    CMS_VISUAL_AUTOSAVE_ENABLED: 'true', CMS_VISUAL_PREVIEW_SESSIONS_ENABLED: 'true',
     CMS_CACHE_WORKER_ENABLED: 'false', CMS_MEDIA_CLEANUP_ENABLED: 'false', COURIER_TRACKING_POLLING: 'false', ...extra }, stdio: ['ignore', 'pipe', 'pipe'] });
   child.stdout.pipe(log); child.stderr.pipe(log); children.push(child);
   return child;
@@ -66,7 +67,7 @@ try {
   }
   const category = await db.category.create({ data: { name: 'Real isolated category', slug: 'isolated-category', isActive: true, isVisible: true } });
   const product = await db.product.create({ data: { name: 'Authoritative isolated product', sku: randomUUID(), slug: 'isolated-product', price: '129.00', categoryId: category.id, status: 'ACTIVE', isActive: true, isVisible: true, inventory: { create: { quantity: 8, reserved: 1 } } } });
-  const apiChild = start('api', `${root}apps/api`, ['dist/main.js'], { PORT: '4000', MEDIA_STORAGE: 'local', MEDIA_ROOT: fileURLToPath(new URL('media/', output)) });
+  const apiChild = start('api', `${root}apps/api`, ['dist/main.js'], { PORT: '4000', MEDIA_STORAGE: 'local', MEDIA_ROOT: fileURLToPath(new URL('media/', output)), STOREFRONT_CHECKOUT_SECRET: randomUUID() + randomUUID() });
   await ready(api + '/storefront/cms/PAGE/isolated-e2e', apiChild);
   const next = adminRequire.resolve('next/dist/bin/next');
   const adminChild = start('admin', `${root}apps/admin`, [next, 'start', '-p', '4001'], { NEXT_DIST_DIR: '.next-builder-lab-build', NEXT_PUBLIC_API_URL: api });
@@ -75,6 +76,16 @@ try {
   await ready(store + '/shop', storefrontChild);
   await request('/admin/cms/visual/pages/isolated-e2e', { role: null, status: 401 });
   await request('/admin/cms/visual/pages/isolated-e2e', { role: 'STAFF', status: 403 });
+  await request('/admin/cms/visual/preview-sessions', { method: 'POST', role: null, body: {}, status: 401 });
+  await request('/admin/cms/visual/preview-sessions', { method: 'POST', role: 'STAFF', body: {}, status: 403 });
+  const sharp = createRequire(import.meta.url)('sharp');
+  const image = await sharp({ create: { width: 32, height: 32, channels: 3, background: '#123456' } }).png().toBuffer();
+  const form = new FormData(); form.set('file', new Blob([image], { type: 'image/png' }), 'Original CMS image.png');
+  const upload = await fetch(api + '/admin/cms/media', { method: 'POST', headers: { Cookie: `commerce_admin_session=${tokens.ADMIN}`, Origin: admin, 'X-Commerce-Admin': '1' }, body: form });
+  assert.equal(upload.status, 201); const uploaded = await upload.json();
+  assert.equal(uploaded.mimeType, 'image/webp'); assert.equal(uploaded.originalFilename, 'Original CMS image.png');
+  await request(`/admin/cms/media/${uploaded.id}`, { role: 'ADMIN', method: 'PATCH', body: { altText: 'Persistent image alternative', caption: 'Persistent image caption' } });
+  assert.equal((await request('/admin/cms/media?limit=100')).items.find((asset) => asset.id === uploaded.id).caption, 'Persistent image caption');
   const first = document('First published database snapshot');
   const purchase = node('commerce.product-add-to-cart', { source: 'selected', productId: product.id });
   first.tree.push(node('commerce.product-title', { source: 'selected', productId: product.id, level: 'h2' }), node('commerce.product-price', { source: 'selected', productId: product.id }), purchase);
@@ -90,6 +101,9 @@ try {
   const page = await context.newPage(); page.setDefaultTimeout(45000);
   const errors = []; page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(admin + '/cms/visual/pages/isolated-e2e');
+  assert.equal((await context.request.post(admin + '/api/v1/cms/preview-session', { data: {}, headers: { Origin: 'https://untrusted.invalid', 'X-Commerce-Admin': '1' } })).status(), 403);
+  assert.equal((await context.request.post(admin + '/api/v1/cms/preview-session', { data: {}, headers: { Origin: admin } })).status(), 403);
+  await page.getByRole('checkbox', { name: 'Autosave', exact: true }).uncheck();
   const canvas = page.frameLocator('.lab-viewport iframe');
   await expect(canvas.locator('.lab-document')).toContainText('Authoritative isolated product');
   await canvas.getByRole('heading', { name: 'First published database snapshot' }).click();
@@ -127,8 +141,18 @@ try {
   await publicPage.goto(store + '/cart');
   await expect(publicPage.getByRole('heading', { name: 'Real released header' })).toHaveCount(0);
   assert.equal((await fetch(admin + '/api/v1/cms/visual-preview/isolated-e2e/2')).status, 404);
-  const preview = await context.newPage(); preview.on('pageerror', (error) => errors.push(error.message)); await preview.goto(admin + '/api/v1/cms/visual-preview/isolated-e2e/2');
+  const access = await page.evaluate(async () => {
+    const response = await fetch('/api/v1/cms/preview-session', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Commerce-Admin': '1' }, body: JSON.stringify({ kind: 'PAGE', key: 'isolated-e2e', version: 2, expectedRevision: 3 }) });
+    if (!response.ok) throw Error(`Preview grant ${response.status}: ${await response.text()}`);
+    return response.json();
+  });
+  assert(!access.token, 'Raw preview tokens never enter client JSON');
+  const preview = await context.newPage(); preview.on('pageerror', (error) => errors.push(error.message)); await preview.goto(admin + access.url);
   await expect(preview.locator('.lab-document')).toContainText('Edited through real Admin and PostgreSQL'); await preview.close();
+  assert.equal((await context.request.get(admin + '/api/v1/cms/visual-preview/isolated-e2e/2')).status(), 404, 'Authenticated requests still require a preview grant');
+  const grantId = new URL(admin + access.url).searchParams.get('grant');
+  await db.cmsPreviewSession.update({ where: { id: grantId }, data: { expiresAt: new Date(Date.now() - 1000) } });
+  assert.equal((await context.request.get(admin + access.url)).status(), 404, 'Expired previews fail closed');
   await publicPage.goto(store + '/isolated-e2e');
   const live = await request('/admin/cms/visual/pages/isolated-e2e');
   await request('/admin/cms/visual/pages/isolated-e2e/restore', { method: 'POST', body: { sourceVersion: 1, expectedRevision: live.revision }, status: 201 });
@@ -141,6 +165,27 @@ try {
   await request('/storefront/cms/PAGE/isolated-e2e', { role: null, status: 410 });
   const withdrawn = await publicPage.reload(); assert.equal(withdrawn.status(), 404, 'Withdrawn visual route must have an actual HTTP 404');
   await expect(publicPage.getByRole('heading', { name: 'Page not found', exact: true })).toBeVisible();
+  await request('/admin/cms/visual/pages/autosave-e2e/draft', { method: 'PUT', body: { content: { ...document('Autosave initial'), registryVersion: 1 }, expectedRevision: 0 } });
+  const auto = await context.newPage(); auto.on('pageerror', (error) => errors.push(error.message));
+  await auto.goto(admin + '/cms/visual/pages/autosave-e2e');
+  await expect(auto.getByRole('checkbox', { name: 'Autosave', exact: true })).toBeChecked();
+  await auto.frameLocator('.lab-viewport iframe').getByRole('heading', { name: 'Autosave initial' }).click();
+  await auto.getByRole('tab', { name: 'Content', exact: true }).click();
+  await auto.getByLabel('text', { exact: true }).fill('Debounced and persisted automatically');
+  await expect.poll(async () => (await request('/admin/cms/visual/pages/autosave-e2e')).revision, { timeout: 45000 }).toBe(2);
+  await expect(auto.getByLabel('Save status', { exact: true })).toHaveText('Saved to CMS');
+  await request('/storefront/cms/PAGE/autosave-e2e', { role: null, status: 404 });
+  assert.equal(await db.cmsSaveOperation.count({ where: { key: 'autosave-e2e' } }), 1);
+  await context.setOffline(true);
+  await auto.getByLabel('text', { exact: true }).fill('Offline local change');
+  await expect(auto.getByText('Offline — local changes are retained')).toBeVisible();
+  await context.setOffline(false);
+  await expect.poll(async () => (await request('/admin/cms/visual/pages/autosave-e2e')).revision, { timeout: 45000 }).toBe(3);
+  await auto.getByRole('checkbox', { name: 'Autosave', exact: true }).uncheck();
+  await auto.getByLabel('text', { exact: true }).fill('Preview flushes this edit');
+  await auto.getByRole('button', { name: 'Preview saved version', exact: true }).click();
+  await expect(auto.frameLocator('iframe[title="Authenticated saved version"]').getByRole('heading', { name: 'Preview flushes this edit' })).toBeVisible();
+  assert.equal((await request('/admin/cms/visual/pages/autosave-e2e')).revision, 4);
   assert.deepEqual(errors, []);
   console.log('PASS: fresh production artifacts + real Admin sessions/API/PostgreSQL/Storefront; draft isolation, manual edit/save/publication, authoritative catalog, CAS/RBAC/413, restore isolation, rollback, withdrawal and responsive output.');
 } finally {

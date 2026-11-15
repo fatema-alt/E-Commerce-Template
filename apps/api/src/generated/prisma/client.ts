@@ -209,6 +209,16 @@ export type OrderIdempotencyKey = Prisma.OrderIdempotencyKeyModel
  */
 export type CmsDocument = Prisma.CmsDocumentModel
 /**
+ * Model CmsSaveOperation
+ *
+ */
+export type CmsSaveOperation = Prisma.CmsSaveOperationModel
+/**
+ * Model CmsPreviewSession
+ *
+ */
+export type CmsPreviewSession = Prisma.CmsPreviewSessionModel
+/**
  * Model CmsVersion
  * 
  */

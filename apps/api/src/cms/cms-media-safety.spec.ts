@@ -96,6 +96,9 @@ describe('retained CMS media safety', () => {
       where: { id: 'asset' },
       data: { altText: 'বাংলা image' },
     });
+    await expect(f.controller.metadata('asset', { caption: 'A persistent caption' })).resolves.toEqual({ id: 'asset', caption: 'A persistent caption' });
+    await expect(f.controller.metadata('asset', { caption: 'x'.repeat(2001) })).rejects.toThrow();
+    await expect(f.controller.metadata('asset', { caption: '<script>\u0000' })).rejects.toThrow();
     for (const body of [
       { altText: 'x', url: '/evil' },
       { uploadedBy: 'other' },

@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { exact } from '@commerce/visual-document';
+import { exact, UUID } from '@commerce/visual-document';
 import { validateCmsKey } from './cms-validation.js';
 
 const reserved = new Set([
@@ -55,15 +55,17 @@ export function visualQueryInteger(
     throw new BadRequestException('Invalid pagination/version');
   return visualInteger(Number(value), 1, maximum);
 }
-export function visualDraftBody(value: unknown) {
+export function visualDraftBody(value: unknown, retry = false) {
   try {
-    exact(value, ['content', 'expectedRevision']);
+    exact(value, retry ? ['content', 'expectedRevision', 'operationId', 'reason'] : ['content', 'expectedRevision'], ['content', 'expectedRevision']);
   } catch {
     throw new BadRequestException('Expected content and expectedRevision only');
   }
+  if (retry && ((value.operationId !== undefined && (typeof value.operationId !== 'string' || !UUID.test(value.operationId))) || (value.reason !== undefined && !['manual', 'autosave'].includes(String(value.reason))) || (value.reason !== undefined && value.operationId === undefined))) throw new BadRequestException('Invalid save operation');
   return {
     content: value.content,
     expectedRevision: visualInteger(value.expectedRevision),
+    operation: retry && typeof value.operationId === 'string' ? { id: value.operationId, reason: (value.reason ?? 'manual') as 'manual' | 'autosave' } : undefined,
   };
 }
 export function visualRestoreBody(value: unknown) {

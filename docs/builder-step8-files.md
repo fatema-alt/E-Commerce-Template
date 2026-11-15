@@ -207,3 +207,51 @@ Next may also refresh generated Admin `tsconfig.json` output-type paths while
 using isolated build directories; those are generated verification paths, not a
 new application feature. No unrelated seed/Order/Checkout business source is
 part of this integration inventory.
+
+## Autosave and durable preview completion follow-up
+
+Exact additional changed paths for the 2026-11-15 follow-up (generated Prisma
+client updates included):
+
+```text
+apps/admin/scripts/verify-visual-editor.mjs
+apps/admin/src/app/api/v1/cms/preview-session/route.ts
+apps/admin/src/app/api/v1/cms/visual-preview/[key]/[version]/page.tsx
+apps/admin/src/app/api/v1/cms/visual-template-preview/[key]/[version]/page.tsx
+apps/admin/src/components/visual-builder/editor.tsx
+apps/admin/src/components/visual-builder/editor-document.ts
+apps/admin/src/components/visual-builder/media-manager.tsx
+apps/admin/src/components/visual-builder/persistence.ts
+apps/admin/src/components/visual-builder/site-api.ts
+apps/admin/src/components/visual-builder/site-manager.tsx
+apps/admin/src/components/visual-builder/visual-api.ts
+apps/admin/src/lib/visual-preview.ts
+apps/admin/src/proxy.ts
+apps/api/prisma/migrations/20261115120000_cms_save_operations/migration.sql
+apps/api/prisma/migrations/20261115130000_cms_preview_sessions/migration.sql
+apps/api/prisma/schema.prisma
+apps/api/scripts/verify-visual-cms-e2e.mjs
+apps/api/src/cms/cms.module.ts
+apps/api/src/cms/cms.service.ts
+apps/api/src/cms/cms-media.controller.ts
+apps/api/src/cms/cms-media-safety.spec.ts
+apps/api/src/cms/cms-preview.controller.ts
+apps/api/src/cms/cms-site.controller.ts
+apps/api/src/cms/cms-visual.controller.ts
+apps/api/src/cms/cms-visual.dto.ts
+apps/api/src/cms/cms-visual.integration.spec.ts
+apps/api/src/cms/cms-visual.service.ts
+apps/api/src/generated/prisma/browser.ts
+apps/api/src/generated/prisma/client.ts
+apps/api/src/generated/prisma/internal/class.ts
+apps/api/src/generated/prisma/internal/prismaNamespace.ts
+apps/api/src/generated/prisma/internal/prismaNamespaceBrowser.ts
+apps/api/src/generated/prisma/models.ts
+apps/api/src/generated/prisma/models/CmsMediaAsset.ts
+apps/api/src/generated/prisma/models/CmsPreviewSession.ts
+apps/api/src/generated/prisma/models/CmsSaveOperation.ts
+docs/builder-production-integration-plan.md
+docs/builder-step8-deployment.md
+docs/builder-step8-files.md
+docs/builder-step8-integration.md
+```

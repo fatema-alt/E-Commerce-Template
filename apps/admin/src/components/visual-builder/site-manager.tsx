@@ -124,7 +124,7 @@ function TemplateEditor({ selection, owner, reload, exit }: { selection: Selecti
       }
       return raw;
     };
-    const loaded = loadResponse({ ...selection.loaded, content: template.document, latestVersion: { version: selection.loaded.version, versionId: selection.loaded.versionId, contentHash: selection.loaded.contentHash }, capabilities: { siteDesign: true, commerce: selection.loaded.commerceEnabled } });
+    const loaded = loadResponse({ ...selection.loaded, content: template.document, latestVersion: { version: selection.loaded.version, versionId: selection.loaded.versionId, contentHash: selection.loaded.contentHash }, capabilities: { siteDesign: true, commerce: selection.loaded.commerceEnabled, autosave: selection.loaded.autosaveEnabled, retrySafe: selection.loaded.retrySafe, previewSessions: selection.loaded.previewSessionsEnabled } });
     return { request, session: new VisualDraftSession(selection.key, loaded, new AssetCatalog(visualApiBase, loaded.assets), request) };
   });
   return <Loaded session={bundle.session} owner={owner} canPublish={false} request={bundle.request} previewBase="/api/v1/cms/visual-template-preview" reload={reload} onExit={exit} />;

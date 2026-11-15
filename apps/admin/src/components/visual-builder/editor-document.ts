@@ -13,6 +13,8 @@ export type VisualAsset = {
   url: string;
   mimeType?: string;
   altText?: string | null;
+  caption?: string | null;
+  originalFilename?: string | null;
 };
 export function checkedAssets(value: unknown): VisualAsset[] {
   if (!Array.isArray(value) || value.length > 1000)
@@ -29,7 +31,9 @@ export function checkedAssets(value: unknown): VisualAsset[] {
       (asset.mimeType !== undefined &&
         (typeof asset.mimeType !== "string" || asset.mimeType.length > 100)) ||
       (asset.altText != null &&
-        (typeof asset.altText !== "string" || asset.altText.length > 5000))
+        (typeof asset.altText !== "string" || asset.altText.length > 5000)) ||
+      (asset.caption != null && (typeof asset.caption !== 'string' || asset.caption.length > 2000)) ||
+      (asset.originalFilename != null && (typeof asset.originalFilename !== 'string' || asset.originalFilename.length > 255))
     )
       throw Error("Invalid persistent media reference");
     seen.add(asset.id.toLowerCase());
@@ -38,6 +42,8 @@ export function checkedAssets(value: unknown): VisualAsset[] {
       url: asset.url,
       mimeType: asset.mimeType,
       altText: asset.altText,
+      ...(asset.caption !== undefined ? { caption: asset.caption } : {}),
+      ...(asset.originalFilename !== undefined ? { originalFilename: asset.originalFilename } : {}),
     };
   });
 }

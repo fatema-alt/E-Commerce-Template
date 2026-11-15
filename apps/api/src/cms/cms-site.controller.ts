@@ -54,11 +54,12 @@ export class CmsSiteController {
     const latest = doc.latestVersion;
     if (!latest) throw new NotFoundException('Site draft not found');
     const content = siteContent(kind, latest.content);
-    return { capabilities: { commerce: process.env.CMS_VISUAL_COMMERCE_ENABLED === 'true' }, documentId: doc.id, key, kind, revision: doc.revision, content, latestVersion: { version: latest.version, versionId: latest.id, contentHash: latest.contentHash }, publishedVersionId: doc.publishedVersionId, publishedVersion: doc.publication?.version ?? null, scheduledAt: doc.scheduledAt, assets: await this.assetProjection(content), dependencies: await this.dependencyProjection(kind, content) };
+    return { capabilities: { commerce: process.env.CMS_VISUAL_COMMERCE_ENABLED === 'true', previewSessions: process.env.CMS_VISUAL_PREVIEW_SESSIONS_ENABLED === 'true', autosave: name === 'templates' && process.env.CMS_VISUAL_AUTOSAVE_ENABLED === 'true', retrySafe: name === 'templates' && process.env.CMS_VISUAL_AUTOSAVE_ENABLED === 'true' }, documentId: doc.id, key, kind, revision: doc.revision, content, latestVersion: { version: latest.version, versionId: latest.id, contentHash: latest.contentHash }, publishedVersionId: doc.publishedVersionId, publishedVersion: doc.publication?.version ?? null, scheduledAt: doc.scheduledAt, assets: await this.assetProjection(content), dependencies: await this.dependencyProjection(kind, content) };
   }
   @Put(':kind/:key/draft') save(@Param('kind') name: string, @Param('key') key: string, @Body() body: unknown, @Req() req: AdminRequest) {
-    const dto = visualDraftBody(body);
-    return this.cms.draft(kindFor(name, key), key, dto.content, dto.expectedRevision, req.admin!.id);
+    const dto = visualDraftBody(body, name === 'templates');
+    if (dto.operation && process.env.CMS_VISUAL_AUTOSAVE_ENABLED !== 'true') throw new BadRequestException('Retry-safe saves are disabled');
+    return this.cms.draft(kindFor(name, key), key, dto.content, dto.expectedRevision, req.admin!.id, undefined, dto.operation);
   }
   @Get(':kind/:key/versions') async history(@Param('kind') name: string, @Param('key') key: string, @Query('page') page?: string) {
     const result = await this.cms.history(kindFor(name, key), key, Object.assign(new CmsQueryDto(), { page: visualQueryInteger(page, 1, 1000000) }));

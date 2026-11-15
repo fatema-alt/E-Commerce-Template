@@ -93,6 +93,9 @@ export function loadResponse(value: unknown) {
     lifecycleEnabled: !!result.capabilities && object(result.capabilities).publish === true,
     siteDesignEnabled: !!result.capabilities && object(result.capabilities).siteDesign === true,
     commerceEnabled: !!result.capabilities && object(result.capabilities).commerce === true,
+    autosaveEnabled: !!result.capabilities && object(result.capabilities).autosave === true,
+    retrySafe: !!result.capabilities && object(result.capabilities).retrySafe === true,
+      previewSessionsEnabled: !!result.capabilities && object(result.capabilities).previewSessions === true,
   };
 }
 export function saveResponse(value: unknown, expected: number) {

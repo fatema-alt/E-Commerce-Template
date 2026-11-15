@@ -8,10 +8,14 @@ The current implementation/verification status is in `builder-step8-integration.
 
 1. Verify deployed PostgreSQL migrations, immutable triggers, publication pointers,
    active schedules and available media. Take a backup and perform a restore drill.
-2. Review the two additive migrations:
+2. Review the four additive migrations:
    `20261114160000_visual_site_release` and
    `20261114180000_cms_operational_workers`. They add kinds/dependencies and
    operational tables without converting any existing PAGE or rewriting history.
+   `20261115120000_cms_save_operations` adds immutable retry receipts and nullable
+   media caption/original-filename metadata; `20261115130000_cms_preview_sessions`
+   adds expiring actor/session-bound preview grants. Deploy regenerated Prisma
+   clients after these migrations, before enabling the new flags.
 3. Build the canonical contract runtime and generate Prisma clients. Deploy dual
    readers and API format guards before enabling any visual publication. Apply
    migrations through the approved deployment process, not an application request.
@@ -26,6 +30,24 @@ The current implementation/verification status is in `builder-step8-integration.
    Commerce routes retain their existing native transaction services.
 
 ## Configuration
+
+- API `CMS_VISUAL_AUTOSAVE_ENABLED=true` enables retry-safe manual/automatic PAGE
+  and template saves. The editor debounces valid edits for two seconds, has one
+  in-flight write, skips unchanged content and pauses offline/conflicted. A lost
+  acknowledgement offers an explicit retry of the exact same operation UUID,
+  body and revision. It never silently rebases a stale write. Initial creation
+  remains an explicit manual save; reload to acquire enabled capabilities.
+- Set `CMS_VISUAL_PREVIEW_SESSIONS_ENABLED=true` on both API and Admin after the
+  preview migration. Preview creation checks the saved revision and exact version,
+  pins the published design, expires within five minutes, and rechecks the actual
+  Admin session on every read. The Admin same-origin route exchanges the grant
+  for a scoped HttpOnly/SameSite=Strict/Secure cookie; URLs contain only a grant ID.
+  Enable coherently: with the Admin flag enabled, unsigned old preview URLs are
+  deliberately rejected. Use HTTPS and verify proxy origin/cookie behavior.
+  Grant creation is limited to 20 per actor per minute; bounded expired-grant
+  cleanup runs on subsequent creations. Preserve immutable save receipts as part
+  of history/backups; do not prune them independently or retry old operations
+  after deleting receipts.
 
 - API `CMS_VISUAL_PAGES_ENABLED=true`: explicit-version visual PAGE publication
   and scheduling. Absent/false retains the previous publication block.

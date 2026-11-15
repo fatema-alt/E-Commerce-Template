@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
   GoneException,
+  HttpException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { randomUUID } from 'node:crypto';
@@ -130,16 +131,27 @@ export class CmsService {
     expectedRevision: number,
     actorId: string,
     options?: { restoreVisualVersion: number; restoreSiteVersion?: never } | { restoreSiteVersion: number; restoreVisualVersion?: never },
+    operation?: { id: string; reason: 'manual' | 'autosave' },
   ) {
+    if (operation && (options || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(operation.id) || !['manual', 'autosave'].includes(operation.reason))) throw new BadRequestException('Invalid save operation');
     const incoming = options ? undefined : validateCmsContent(kind, content);
     if (kind === 'PAGE' && (options || isVisualContent(incoming)))
       validateVisualPageKey(key);
     return this.transaction(async (tx) => {
       await this.lock(tx, kind, key);
+      const requestHash = operation ? hashContent({ content: incoming, expectedRevision, reason: operation.reason }) : '';
+      if (operation) {
+        const [receipt] = await tx.$queryRaw<Array<{ actorId: string; requestHash: string; documentId: string; revision: number; version: number; versionId: string; contentHash: string }>>`SELECT "actorId", "requestHash", "documentId", revision, version, "versionId", "contentHash" FROM cms_save_operations WHERE kind = ${kind} AND key = ${key} AND "operationId" = ${operation.id.toLowerCase()}`;
+        if (receipt) {
+          if (receipt.actorId !== actorId || receipt.requestHash !== requestHash) throw new ConflictException('Save operation was reused with different content or actor');
+          return { documentId: receipt.documentId, revision: receipt.revision, version: receipt.version, versionId: receipt.versionId, contentHash: receipt.contentHash };
+        }
+      }
       const current = await tx.cmsDocument.findUnique({
         where: { kind_key: { kind, key } },
       });
       this.assertRevision(current?.revision ?? 0, expectedRevision);
+      if (operation?.reason === 'autosave' && current && Date.now() - current.updatedAt.getTime() < 1500) throw new HttpException('Autosave is rate limited; wait before saving again', 429);
       let validated = incoming!;
       if (options) {
         if ((!options.restoreSiteVersion && kind !== 'PAGE') || (options.restoreSiteVersion && !isSiteKind(kind)) || !current)
@@ -209,8 +221,9 @@ export class CmsService {
         version.id,
         options
           ? { reason: 'restore', sourceVersion: options.restoreVisualVersion ?? options.restoreSiteVersion }
-          : undefined,
+          : operation ? { reason: operation.reason, operationId: operation.id.toLowerCase() } : undefined,
       );
+      if (operation) await tx.$executeRaw`INSERT INTO cms_save_operations (kind, key, "operationId", "actorId", "requestHash", "documentId", "versionId", revision, version, "contentHash") VALUES (${kind}, ${key}, ${operation.id.toLowerCase()}, ${actorId}, ${requestHash}, ${document.id}, ${version.id}, ${expectedRevision + 1}, ${version.version}, ${version.contentHash})`;
       return {
         documentId: document.id,
         revision: expectedRevision + 1,
@@ -573,6 +586,8 @@ export class CmsService {
           url: true,
           thumbnailUrl: true,
           altText: true,
+          caption: true,
+          originalFilename: true,
           mimeType: true,
           bytes: true,
           width: true,

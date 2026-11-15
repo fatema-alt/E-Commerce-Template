@@ -9,8 +9,10 @@ import { CmsSiteService } from './cms-site.service.js';
 import { CmsSiteController, CmsSitePublicController } from './cms-site.controller.js';
 import { CmsMediaCleanup } from './cms-media-cleanup.service.js';
 import { CmsCacheWorker } from './cms-cache-worker.service.js';
+import { CmsPreviewController } from './cms-preview.controller.js';
 @Module({
   controllers: [
+    CmsPreviewController,
     CmsSiteController,
     CmsSitePublicController,
     CmsVisualController,
