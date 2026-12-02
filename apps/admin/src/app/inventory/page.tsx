@@ -63,7 +63,7 @@ export default function InventoryPage() {
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [, setError] = useToastState("error");
+  const [error, setError] = useToastState("error");
   const [, setSuccess] = useToastState("success");
 
   const refresh = useCallback(() => {
@@ -212,6 +212,14 @@ export default function InventoryPage() {
           Refresh
         </button>
       </header>
+      {error && (
+        <div
+          role="alert"
+          className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700 dark:border-red-500/30 dark:bg-red-950/50 dark:text-red-300"
+        >
+          {error}
+        </div>
+      )}
 
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -407,6 +415,14 @@ export default function InventoryPage() {
             <p className="mt-1 text-sm text-slate-500">
               {selected.name} · Available: {selected.available}
             </p>
+            {error && (
+              <div
+                role="alert"
+                className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 dark:border-red-500/30 dark:bg-red-950/50 dark:text-red-300"
+              >
+                {error}
+              </div>
+            )}
             <form onSubmit={submitAdjustment} className="mt-5 space-y-4">
               <label className="block text-sm font-medium">
                 Movement
@@ -469,6 +485,14 @@ export default function InventoryPage() {
           onClose={() => setThresholdItem(null)}
         >
           <form onSubmit={submitThreshold} className="space-y-4">
+            {error && (
+              <div
+                role="alert"
+                className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 dark:border-red-500/30 dark:bg-red-950/50 dark:text-red-300"
+              >
+                {error}
+              </div>
+            )}
             <p className="text-sm text-slate-500">{thresholdItem.name}</p>
             <label className="block text-sm font-medium">
               Alert threshold

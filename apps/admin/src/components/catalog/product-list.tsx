@@ -859,7 +859,7 @@ export function ProductList({
                   return (
                     <tr
                       key={product.id}
-                      className="border-t hover:bg-slate-50/70"
+                      className="border-t border-slate-100 transition-colors hover:bg-slate-50/70 dark:border-white/[0.07] dark:hover:bg-white/[0.04]"
                     >
                       <td className="p-4">
                         <input

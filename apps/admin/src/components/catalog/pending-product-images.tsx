@@ -30,7 +30,7 @@ export function PendingProductImages({
   disabled: boolean;
   progress?: { done: number; total: number } | null;
 }) {
-  const [, setError] = useToastState("error");
+  const [error, setError] = useToastState("error");
   function choose(selected: File[]) {
     if (disabled) return;
     if (
@@ -47,6 +47,7 @@ export function PendingProductImages({
       );
       return;
     }
+    setError("");
     onChange([...files, ...selected]);
   }
   return (
@@ -58,6 +59,14 @@ export function PendingProductImages({
         choose(Array.from(event.dataTransfer.files));
       }}
     >
+      {error && (
+        <div
+          role="alert"
+          className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 dark:border-red-500/30 dark:bg-red-950/50 dark:text-red-300"
+        >
+          {error}
+        </div>
+      )}
       <label className="block text-sm font-semibold">
         Drop images here or choose files
         <input

@@ -387,7 +387,7 @@ export default function OrdersClient({
   const [status, setStatus] = useState(initialStatusParam);
   const [refreshing, setLoading] = useState(false);
   const [loadedKey, setLoadedKey] = useState("");
-  const [, setError] = useToastState("error");
+  const [error, setError] = useToastState("error");
   const [, setSuccess] = useToastState("success");
   const limit = 20;
   const filterKey = JSON.stringify({
@@ -530,6 +530,14 @@ export default function OrdersClient({
           Refresh
         </button>
       </div>
+      {error && (
+        <div
+          role="alert"
+          className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700 dark:border-red-500/30 dark:bg-red-950/50 dark:text-red-300"
+        >
+          {error}
+        </div>
+      )}
       <div className="rounded-xl border bg-white p-4 shadow-sm">
         <label htmlFor="order-status" className="mr-3 text-sm font-medium">
           Order status

@@ -67,7 +67,7 @@ export function CmsWorkspace({
   const [dirty, setDirty] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [, setRawError] = useToastState("error");
+  const [rawError, setRawError] = useToastState("error");
   const setError = useCallback((msg: string) => {
     if (!msg) {
       setRawError("");
@@ -493,6 +493,15 @@ export function CmsWorkspace({
         ))}
       </nav>
 
+
+      {rawError && (
+        <div
+          role="alert"
+          className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:border-red-500/30 dark:bg-red-950/50 dark:text-red-300"
+        >
+          {rawError}
+        </div>
+      )}
 
       {loading ? (
         <p role="status">Loading CMS…</p>

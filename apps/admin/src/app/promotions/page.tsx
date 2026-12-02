@@ -350,7 +350,10 @@ export default function PromotionsPage() {
                   const isExpired =
                     c.expiresAt && new Date(c.expiresAt) < new Date();
                   return (
-                    <tr key={c.id} className="transition hover:bg-slate-50/60">
+                    <tr
+                      key={c.id}
+                      className="transition hover:bg-slate-50/60 dark:hover:bg-white/[0.04]"
+                    >
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-2">
                           <span className="font-mono font-bold tracking-wider text-indigo-700">

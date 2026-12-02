@@ -248,7 +248,7 @@ export default function ProductsPage({
     total: number;
   } | null>(null);
   const [pendingImages, setPendingImages] = useState<File[]>([]);
-  const [, setError] = useToastState("error");
+  const [error, setError] = useToastState("error");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [, setSuccess] = useToastState("success");
   const [stockAction, setStockAction] = useState<StockAction | null>(null);
@@ -268,7 +268,7 @@ export default function ProductsPage({
   );
   const [imagesLoading, setImagesLoading] = useState(false);
   const [imageBusy, setImageBusy] = useState(false);
-  const [, setImageError] = useToastState("error");
+  const [imageError, setImageError] = useToastState("error");
   const [, setImageSuccess] = useToastState("success");
 
   // Variants
@@ -277,7 +277,7 @@ export default function ProductsPage({
   );
   const [variantLoading, setVariantLoading] = useState(false);
   const [variantBusy, setVariantBusy] = useState(false);
-  const [, setVariantError] = useToastState("error");
+  const [variantError, setVariantError] = useToastState("error");
   const [, setVariantSuccess] = useToastState("success");
   const [variantModal, setVariantModal] = useState(false);
   const [variantSearch, setVariantSearch] = useState("");
@@ -373,9 +373,14 @@ export default function ProductsPage({
 
   async function readApiError(response: Response, fallback: string) {
     const data = await response.json().catch(() => ({}));
-    return Array.isArray(data.message)
-      ? data.message.join(", ")
-      : data.message || fallback;
+    const raw = Array.isArray(data?.message)
+      ? data.message.map(String).filter(Boolean).join(", ")
+      : typeof data?.message === "string" && data.message.trim()
+        ? data.message.trim()
+        : typeof data?.error === "string" && data.error.trim()
+          ? data.error.trim()
+          : "";
+    return raw || fallback;
   }
 
   const imageMutation = useRef(false);
@@ -756,6 +761,7 @@ export default function ProductsPage({
 
   function resetForm() {
     if (createMode) router.push("/products");
+    setError("");
     setFieldErrors({});
     setPendingImages([]);
     setExtra(extraDefaults);
@@ -1101,6 +1107,14 @@ export default function ProductsPage({
           noValidate
           className="product-editor"
         >
+          {error && (
+            <div
+              role="alert"
+              className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700 dark:border-red-500/30 dark:bg-red-950/50 dark:text-red-300"
+            >
+              {error}
+            </div>
+          )}
           {Object.keys(fieldErrors).length > 0 && (
             <div
               role="alert"
@@ -1232,6 +1246,14 @@ export default function ProductsPage({
                             Refresh gallery
                           </button>
                         </div>
+                        {imageError && (
+                          <div
+                            role="alert"
+                            className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 dark:border-red-500/30 dark:bg-red-950/50 dark:text-red-300"
+                          >
+                            {imageError}
+                          </div>
+                        )}
                         {imagesLoading ? (
                           <p className="text-sm text-slate-500">
                             Loading images...
@@ -1522,6 +1544,14 @@ export default function ProductsPage({
                                 </button>
                               </div>
                             </div>
+                            {variantError && (
+                              <div
+                                role="alert"
+                                className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 dark:border-red-500/30 dark:bg-red-950/50 dark:text-red-300"
+                              >
+                                {variantError}
+                              </div>
+                            )}
                             <div className="flex flex-wrap gap-3">
                               <input
                                 aria-label="Search variants"
@@ -1986,6 +2016,14 @@ export default function ProductsPage({
             </div>
           </fieldset>
         </form>
+      )}
+      {!createMode && error && (
+        <div
+          role="alert"
+          className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:border-red-500/30 dark:bg-red-950/50 dark:text-red-300"
+        >
+          {error}
+        </div>
       )}
       {!createMode && (
         <ProductList

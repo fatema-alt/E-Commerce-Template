@@ -17,12 +17,16 @@ export const button =
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await authenticatedFetch(API + path, init);
   const data = await response.json().catch(() => ({}));
-  if (!response.ok)
-    throw new Error(
-      Array.isArray(data.message)
-        ? data.message.join(", ")
-        : data.message || "Request failed (" + response.status + ")",
-    );
+  if (!response.ok) {
+    const raw = Array.isArray(data?.message)
+      ? data.message.map(String).filter(Boolean).join(", ")
+      : typeof data?.message === "string" && data.message.trim()
+        ? data.message.trim()
+        : typeof data?.error === "string" && data.error.trim()
+          ? data.error.trim()
+          : "";
+    throw new Error(raw || "Request failed (" + response.status + ")");
+  }
   return data;
 }
 export const json = (method: string, body: unknown) => ({

@@ -354,7 +354,10 @@ export default function CategoriesPage({
     </label>
   );
   const row = (category: Category, depth = 0) => (
-    <tr key={category.id} className="border-t hover:bg-slate-50/60">
+    <tr
+      key={category.id}
+      className="border-t border-slate-100 transition-colors hover:bg-slate-50/60 dark:border-white/[0.07] dark:hover:bg-white/[0.04]"
+    >
       <td className="p-4 text-slate-600">
         <code className="block select-text whitespace-nowrap text-xs">
           {category.id}

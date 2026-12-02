@@ -19,7 +19,7 @@ export function MediaUpload({
 }) {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [busy, setBusy] = useState(false);
-  const [, setError] = useToastState("error");
+  const [error, setError] = useToastState("error");
   const [, setSuccess] = useToastState("success");
   const urls = useRef<string[]>([]);
   useEffect(
@@ -142,6 +142,14 @@ export function MediaUpload({
         Up to 20 images per product · 5 MB each · Decoded and optimized to WebP
       </p>
 
+      {error && (
+        <div
+          role="alert"
+          className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 dark:border-red-500/30 dark:bg-red-950/50 dark:text-red-300"
+        >
+          {error}
+        </div>
+      )}
       {entries.map((entry, index) => (
         <div key={index} className="flex items-center gap-3 text-sm">
           <img
