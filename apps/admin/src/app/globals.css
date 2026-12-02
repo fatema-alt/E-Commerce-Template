@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *, .dark, .dark *));
 
 :root {
   --background: #f8fafc;
@@ -128,13 +129,13 @@ html[data-theme=dark]{
 .theme-switcher select:focus-visible{outline:2px solid #FF7900;outline-offset:2px}
 .admin-login-theme{position:absolute;top:20px;right:20px;z-index:10}
 
-html[data-theme=dark] :is(.bg-white,.bg-slate-50){background-color:#0E131F}
-html[data-theme=dark] :is(.bg-slate-100,.bg-slate-200){background-color:#151B2B}
-html[data-theme=dark] .min-h-screen.bg-slate-50{background-color:#080B0F}
-html[data-theme=dark] :is(.text-slate-900,.text-slate-800,.text-slate-700){color:#ffffff}
-html[data-theme=dark] :is(.text-slate-600,.text-slate-500){color:#8E9BAE}
-html[data-theme=dark] :is(.border-slate-100,.border-slate-200,.border-slate-300){border-color:rgba(255,255,255,0.07)}
-html[data-theme=dark] :is(.border,.border-b,.border-r,.border-t){border-color:rgba(255,255,255,0.07)}
+html[data-theme=dark] :is(.bg-white,.bg-slate-50):not([class*="dark:bg-"]){background-color:#0E131F}
+html[data-theme=dark] :is(.bg-slate-100,.bg-slate-200):not([class*="dark:bg-"]){background-color:#151B2B}
+html[data-theme=dark] .min-h-screen.bg-slate-50:not([class*="dark:bg-"]){background-color:#080B0F}
+html[data-theme=dark] :is(.text-slate-900,.text-slate-800,.text-slate-700):not([class*="dark:text-"]){color:#ffffff}
+html[data-theme=dark] :is(.text-slate-600,.text-slate-500):not([class*="dark:text-"]){color:#8E9BAE}
+html[data-theme=dark] :is(.border-slate-100,.border-slate-200,.border-slate-300):not([class*="dark:border-"]){border-color:rgba(255,255,255,0.07)}
+html[data-theme=dark] :is(.border,.border-b,.border-r,.border-t):not([class*="dark:border-"]){border-color:rgba(255,255,255,0.07)}
 html[data-theme=dark] :is(input,select,textarea){background-color:#080B0F;color:#ffffff;border-color:rgba(255,255,255,0.1)}
 html[data-theme=dark] input::placeholder,html[data-theme=dark] textarea::placeholder{color:#64748b}
 html[data-theme=dark] .theme-switcher select{background:#0E131F;color:#ffffff;border-color:rgba(255,255,255,0.12)}

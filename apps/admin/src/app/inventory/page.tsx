@@ -488,7 +488,7 @@ export default function InventoryPage() {
               disabled={busy}
               className="rounded-xl bg-indigo-600 px-5 py-3 font-semibold text-white"
             >
-              {busy ? "Saving?" : "Save threshold"}
+              {busy ? "Saving…" : "Save threshold"}
             </button>
           </form>
         </Modal>

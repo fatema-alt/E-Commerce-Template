@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore, useCallback } from "react";
+import { useCallback } from "react";
 
 export type Locale = "en" | "bn";
 
@@ -305,94 +305,59 @@ export const DICTIONARY = {
 
 export type TranslationKey = keyof typeof DICTIONARY;
 
-let fallbackLocale: Locale | null = null;
-
 export function readLocale(): Locale {
-  if (fallbackLocale) return fallbackLocale;
-  if (typeof window === "undefined") return "en";
-  try {
-    const val = localStorage.getItem(LOCALE_STORAGE_KEY);
-    return val === "bn" || val === "en" ? val : "en";
-  } catch {
-    return "en";
-  }
+  return "en";
 }
 
-export function applyLocale(next: Locale) {
-  fallbackLocale = next;
+export function applyLocale() {
   try {
-    localStorage.setItem(LOCALE_STORAGE_KEY, next);
-    // Set cookie for 1 year so server/middleware can also read it
-    document.cookie = `commerce_locale=${next}; path=/; max-age=31536000; SameSite=Lax`;
+    localStorage.removeItem(LOCALE_STORAGE_KEY);
+    document.cookie = `commerce_locale=en; path=/; max-age=31536000; SameSite=Lax`;
   } catch {}
 
   if (typeof document !== "undefined") {
-    document.documentElement.lang = next;
-    document.documentElement.dataset.locale = next;
+    document.documentElement.lang = "en";
+    delete document.documentElement.dataset.locale;
   }
 
   if (typeof window !== "undefined") {
-    window.dispatchEvent(new CustomEvent(LOCALE_EVENT, { detail: next }));
+    window.dispatchEvent(new CustomEvent(LOCALE_EVENT, { detail: "en" }));
   }
 }
 
-function subscribeLocale(callback: () => void) {
-  if (typeof window === "undefined") return () => {};
-
-  const handleUpdate = () => {
-    callback();
-  };
-
-  window.addEventListener("storage", handleUpdate);
-  window.addEventListener(LOCALE_EVENT, handleUpdate);
-
-  return () => {
-    window.removeEventListener("storage", handleUpdate);
-    window.removeEventListener(LOCALE_EVENT, handleUpdate);
-  };
-}
-
 export function useLanguage() {
-  const locale = useSyncExternalStore<Locale>(
-    subscribeLocale,
-    readLocale,
-    () => "en",
-  );
+  const locale = "en" as Locale;
 
-  const setLocale = useCallback((next: Locale) => {
-    applyLocale(next);
+  const setLocale = useCallback((next?: Locale) => {
+    void next;
+    applyLocale();
   }, []);
 
   const toggleLocale = useCallback(() => {
-    const next: Locale = locale === "bn" ? "en" : "bn";
-    applyLocale(next);
-  }, [locale]);
+    applyLocale();
+  }, []);
 
   const t = useCallback(
     (key: TranslationKey, fallback?: string): string => {
       const entry = DICTIONARY[key];
-      if (entry && entry[locale]) {
-        return entry[locale];
+      if (entry && entry.en) {
+        return entry.en;
       }
       return fallback || key;
     },
-    [locale],
+    [],
   );
 
   const formatPrice = useCallback(
     (val: number | string | null | undefined, showDecimals = false) => {
-      return formatCurrency(val, locale, showDecimals);
+      return formatCurrency(val, "en", showDecimals);
     },
-    [locale],
+    [],
   );
 
-  const formatNumber = useCallback(
-    (val: number | string) => {
-      if (locale === "bn") return toBengaliNumerals(val);
-      return String(val);
-    },
-    [locale],
-  );
+  const formatNumber = useCallback((val: number | string) => {
+    return String(val);
+  }, []);
 
   return {
     locale,
@@ -401,7 +366,7 @@ export function useLanguage() {
     t,
     formatPrice,
     formatNumber,
-    isBn: locale === "bn",
-    isEn: locale === "en",
+    isBn: false,
+    isEn: true,
   };
 }

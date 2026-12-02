@@ -15,7 +15,7 @@ import { Transform } from 'class-transformer';
 export class CreateVariantDto {
   @IsString()
   @MaxLength(200)
-  @MinLength(2)
+  @MinLength(1)
   name!: string;
 
   @IsString()

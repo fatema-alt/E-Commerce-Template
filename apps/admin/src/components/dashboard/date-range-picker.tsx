@@ -6,7 +6,6 @@ import {
   RotateCw,
   SlidersHorizontal,
   ChevronDown,
-  Globe,
   Check,
   X,
 } from "lucide-react";
@@ -22,8 +21,6 @@ export function DateRangePicker() {
     setCustomRange,
     compare,
     setCompare,
-    locale,
-    setLocale,
     dict,
     refreshing,
     refresh,
@@ -170,19 +167,8 @@ export function DateRangePicker() {
         </div>
       </div>
 
-      {/* Right: Refresh, Locale, Customize */}
+      {/* Right: Refresh, Customize */}
       <div className="flex items-center gap-2">
-        {/* Language Switcher */}
-        <button
-          type="button"
-          onClick={() => setLocale(locale === "en" ? "bn" : "en")}
-          className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-600 shadow-xs transition hover:bg-slate-50 dark:border-white/10 dark:bg-[#121A30] dark:text-slate-300 dark:hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-          title="Toggle Language (English / বাংলা)"
-        >
-          <Globe size={14} className="text-slate-400" />
-          <span>{locale === "en" ? "বাংলা" : "EN"}</span>
-        </button>
-
         {/* Customize Widgets Button */}
         <button
           type="button"

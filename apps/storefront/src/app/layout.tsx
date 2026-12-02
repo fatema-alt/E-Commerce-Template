@@ -46,6 +46,16 @@ const fonts: Record<string, string> = {
   sans: "Arial, sans-serif",
   serif: "Georgia, serif",
 };
+function contrastingInk(hex: string): string {
+  const clean = hex.trim().replace(/^#/, "");
+  const full = clean.length === 3 ? clean.replace(/(.)/g, "$1$1") : clean;
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) return "#10140a";
+  const [r, g, b] = [0, 2, 4].map((i) => {
+    const c = parseInt(full.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.42 ? "#10140a" : "#ffffff";
+}
 async function StoreFrame({ children, siteHeader, siteFooter }: { children: ReactNode; siteHeader?: ReactNode; siteFooter?: ReactNode }) {
   await connection();
   let config: CmsConfig;
@@ -59,17 +69,17 @@ async function StoreFrame({ children, siteHeader, siteFooter }: { children: Reac
   }
   const t = config.tokens;
   const vars = {
-    "--c-ink": config.theme.foreground,
-    "--c-ink-2": t.text || config.theme.foreground,
-    "--c-muted": t.muted || "#60738A",
+    "--cms-ink": config.theme.foreground,
+    "--cms-ink-2": t.text || config.theme.foreground,
+    "--cms-muted": t.muted || "#60738A",
     "--lime": config.theme.primary,
-    "--lime-ink": t.text || "#10140a",
-    "--bg-a": t.accent || config.theme.background,
-    "--bg-b": config.theme.surface,
-    "--bg-c": config.theme.background,
-    "--glass-solid": config.theme.surface,
-    "--glass": config.theme.surface,
-    "--c-line": config.theme.border,
+    "--cms-lime-ink": contrastingInk(config.theme.primary),
+    "--cms-bg-a": t.accent || config.theme.background,
+    "--cms-bg-b": config.theme.surface,
+    "--cms-bg-c": config.theme.background,
+    "--cms-glass-solid": config.theme.surface,
+    "--cms-glass": config.theme.surface,
+    "--cms-line": config.theme.border,
     "--r-md": `${t.radius ?? 16}px`,
     "--r-lg": `${Number(t.radius ?? 16) * 1.5}px`,
     "--r-xl": `${Number(t.radius ?? 16) * 2}px`,
@@ -83,7 +93,7 @@ async function StoreFrame({ children, siteHeader, siteFooter }: { children: Reac
   const trackingConfig = resolveTrackingConfig(config.settings.tracking);
   return (
     <div
-      lang={config.settings.locale || "en"}
+      lang="en"
       style={vars}
       className={`storefront button-${t.buttonStyle || "solid"} card-${t.productCardStyle || "bordered"} layout-${t.layoutPreset || "balanced"}`}
     >

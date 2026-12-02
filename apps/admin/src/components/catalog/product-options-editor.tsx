@@ -31,16 +31,16 @@ export function ProductOptionsEditor({
   }
   return (
     <div className="md:col-span-2 space-y-3">
-      <p className="text-sm text-slate-500">
+      <p className="text-sm text-slate-500 dark:text-slate-400">
         Add options such as Size or Color. Save the product before generating
         combinations. Each variant keeps its own SKU, price and stock.
       </p>
       {options?.map((option, index) => (
         <div
           key={index}
-          className="grid gap-3 rounded-xl border border-slate-200 p-3 md:grid-cols-2"
+          className="grid gap-3 rounded-xl border border-slate-200 p-3 dark:border-white/10 dark:bg-[#0B1020]/50 md:grid-cols-2"
         >
-          <label className="text-sm">
+          <label className="text-sm font-medium">
             Option name
             <input
               className={control}
@@ -58,17 +58,37 @@ export function ProductOptionsEditor({
               }
             />
           </label>
-          <label className="text-sm">
+          <label className="text-sm font-medium">
             Values (comma separated)
             <input
               className={control}
-              value={option.values.join(",")}
-              placeholder="S,M,L"
+              value={option.values.join(", ")}
+              placeholder="S, M, L"
               onChange={(event) =>
                 update(
                   options!.map((entry, row) =>
                     row === index
-                      ? { ...entry, values: event.target.value.split(",") }
+                      ? {
+                          ...entry,
+                          values: event.target.value
+                            .split(",")
+                            .map((part) => part.trimStart()),
+                        }
+                      : entry,
+                  ),
+                )
+              }
+              onBlur={(event) =>
+                update(
+                  options!.map((entry, row) =>
+                    row === index
+                      ? {
+                          ...entry,
+                          values: event.target.value
+                            .split(",")
+                            .map((part) => part.trim())
+                            .filter(Boolean),
+                        }
                       : entry,
                   ),
                 )
@@ -77,7 +97,7 @@ export function ProductOptionsEditor({
           </label>
           <button
             type="button"
-            className="text-left text-xs text-red-700"
+            className="text-left text-xs font-medium text-red-700 hover:underline dark:text-red-400"
             onClick={() => update(options!.filter((_, row) => row !== index))}
           >
             Remove option
@@ -87,7 +107,7 @@ export function ProductOptionsEditor({
       {options && (
         <button
           type="button"
-          className="rounded-lg border px-3 py-2 text-sm"
+          className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5"
           onClick={() => update([...options!, { name: "", values: [] }])}
         >
           + Add option

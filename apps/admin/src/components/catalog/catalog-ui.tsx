@@ -11,9 +11,9 @@ import { authenticatedFetch } from "@/lib/authenticated-fetch";
 export const API =
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
 export const control =
-  "w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100";
+  "w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 dark:border-white/10 dark:bg-[#080B0F] dark:text-white dark:focus:ring-indigo-500/20";
 export const button =
-  "rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium hover:bg-slate-50 disabled:opacity-50";
+  "rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-white/10 dark:bg-[#151B2B] dark:text-slate-200 dark:hover:bg-white/10";
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await authenticatedFetch(API + path, init);
   const data = await response.json().catch(() => ({}));
@@ -78,9 +78,9 @@ export function Modal({
         event.preventDefault();
         if (!busy) onClose();
       }}
-      className="m-auto max-h-[90vh] w-[min(95vw,48rem)] overflow-auto rounded-2xl border-0 p-6 text-slate-900 shadow-2xl backdrop:bg-slate-950/50"
+      className="m-auto max-h-[90vh] w-[min(95vw,44rem)] overflow-auto rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-2xl backdrop:bg-slate-950/60 backdrop:backdrop-blur-xs dark:border-white/10 dark:bg-[#0E131F] dark:text-slate-100"
     >
-      <div className="mb-5 flex items-center justify-between gap-4">
+      <div className="mb-5 flex items-center justify-between gap-4 border-b border-slate-100 pb-4 dark:border-white/[0.07]">
         <h2 className="text-xl font-bold">{title}</h2>
         <button
           type="button"
@@ -124,7 +124,7 @@ export function useConfirm() {
     confirm,
     confirmation: message ? (
       <Modal title="Confirm action" onClose={() => finish(false)}>
-        <p className="mb-6 text-slate-600">{message}</p>
+        <p className="mb-6 text-slate-600 dark:text-slate-300">{message}</p>
         <div className="flex gap-3">
           <button
             type="button"

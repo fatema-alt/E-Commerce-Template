@@ -239,6 +239,7 @@ export default function ProductsPage({
     initialProduct?.updatedAt ?? null,
   );
   const [showForm, setShowForm] = useState(createMode);
+  const [skuTouched, setSkuTouched] = useState(Boolean(initialProduct?.sku));
   const [categorySearch, setCategorySearch] = useState("");
   const [saving, setSaving] = useState(false);
   const savePending = useRef(false);
@@ -255,6 +256,7 @@ export default function ProductsPage({
   const [stockReason, setStockReason] = useState("");
   const [stockReference, setStockReference] = useState("");
   const [stockSaving, setStockSaving] = useState(false);
+  const [stockInlineError, setStockInlineError] = useState("");
   const [historyProduct, setHistoryProduct] = useState<Product | null>(null);
   const [movements, setMovements] = useState<StockMovement[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
@@ -283,6 +285,7 @@ export default function ProductsPage({
   const [editingVariantId, setEditingVariantId] = useState<string | null>(null);
   const [variantForm, setVariantForm] =
     useState<VariantForm>(initialVariantForm);
+  const [variantInlineError, setVariantInlineError] = useState("");
   const [, setVariantFormError] = useToastState("error");
 
   const loadProducts = useCallback(async () => {
@@ -500,6 +503,7 @@ export default function ProductsPage({
   // ---------- Variants ----------
   function openVariantModal(variant?: ProductVariant) {
     setVariantFormError("");
+    setVariantInlineError("");
     if (variant) {
       setEditingVariantId(variant.id);
       setVariantForm({
@@ -530,6 +534,12 @@ export default function ProductsPage({
     setVariantModal(false);
     setEditingVariantId(null);
     setVariantFormError("");
+    setVariantInlineError("");
+  }
+
+  function showVariantError(message: string) {
+    setVariantInlineError(message);
+    setVariantFormError(message);
   }
 
   async function saveVariant(event: React.FormEvent<HTMLFormElement>) {
@@ -551,18 +561,18 @@ export default function ProductsPage({
         !Number.isSafeInteger(stock) ||
         stock < 0)
     )
-      return setVariantFormError(
+      return showVariantError(
         "Opening stock must be a non-negative whole number",
       );
-    if (name.length < 1) return setVariantFormError("Variant name is required");
-    if (!sku) return setVariantFormError("Variant SKU is required");
+    if (name.length < 1) return showVariantError("Variant name is required");
+    if (!sku) return showVariantError("Variant SKU is required");
     if (variantForm.price.trim() === "" || !Number.isFinite(price) || price < 0)
-      return setVariantFormError("Enter a valid price");
+      return showVariantError("Enter a valid price");
     if (
       salePrice !== null &&
       (!Number.isFinite(salePrice) || salePrice < 0 || salePrice > price)
     )
-      return setVariantFormError(
+      return showVariantError(
         "Sale price must be between 0 and the regular price",
       );
 
@@ -582,13 +592,14 @@ export default function ProductsPage({
         ]),
       );
     } catch {
-      return setVariantFormError(
+      return showVariantError(
         'Attributes must be a valid JSON object, e.g. {"size":"M","color":"Black"}',
       );
     }
 
     setVariantBusy(true);
     setVariantFormError("");
+    setVariantInlineError("");
     setVariantError("");
     setVariantSuccess("");
     try {
@@ -626,7 +637,7 @@ export default function ProductsPage({
       setEditingVariantId(null);
       await loadVariants(editingId);
     } catch (err) {
-      setVariantFormError(
+      showVariantError(
         err instanceof Error ? err.message : "Failed to save variant",
       );
     } finally {
@@ -749,6 +760,7 @@ export default function ProductsPage({
     setPendingImages([]);
     setExtra(extraDefaults);
     setForm(initialForm);
+    setSkuTouched(false);
     setEditingId(null);
     setShowForm(false);
 
@@ -759,16 +771,28 @@ export default function ProductsPage({
     setVariantSuccess("");
   }
 
+  const fieldLabels: Record<string, string> = {
+    name: "Product Name",
+    slug: "Slug",
+    sku: "SKU",
+    description: "Description",
+    categoryId: "Category",
+    price: "Regular Price",
+    salePrice: "Sale Price",
+    stock: "Stock Quantity",
+  };
+
   async function saveProduct(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving || savePending.current) return;
+    const wasEditing = Boolean(editingId);
     const submitter = (event.nativeEvent as SubmitEvent)
       .submitter as HTMLButtonElement | null;
     const requestedStatus =
       submitter?.name === "intent" ? submitter.value : extra.status;
     const errors: Record<string, string> = {};
     if (form.name.trim().length < 2 || form.name.length > 200)
-      errors.name = "Use a product name of 2?200 characters.";
+      errors.name = "Use a product name of 2–200 characters.";
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(form.slug) || form.slug.length > 200)
       errors.slug =
         "Use lowercase letters, numbers and single hyphens (up to 200 characters).";
@@ -887,14 +911,19 @@ export default function ProductsPage({
         });
         setPendingImages([...remaining]);
       }
-      setSuccess(
-        editingId
-          ? "Product updated successfully"
-          : pendingImages.length
-            ? "Product and images saved successfully"
-            : "Product created successfully",
-      );
-      resetForm();
+      if (!wasEditing && extra.type === "VARIABLE") {
+        setSuccess("Product saved — you can now add or generate variants.");
+        router.push(`/products/${saved.id}/edit`);
+      } else {
+        setSuccess(
+          wasEditing
+            ? "Product updated successfully"
+            : pendingImages.length
+              ? "Product and images saved successfully"
+              : "Product created successfully",
+        );
+        resetForm();
+      }
       await loadProducts();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Request failed");
@@ -937,17 +966,22 @@ export default function ProductsPage({
     if (!stockAction || stockSaving) return;
     const quantity = Number(stockQuantity);
     if (!Number.isSafeInteger(quantity) || quantity <= 0) {
-      setError("Enter a valid positive whole-number quantity");
+      const msg = "Enter a valid positive whole-number quantity";
+      setStockInlineError(msg);
+      setError(msg);
       return;
     }
     if (
       stockAction.type === "OUT" &&
       quantity > stockAction.product.availableStock
     ) {
-      setError("Quantity exceeds available stock");
+      const msg = "Quantity exceeds available stock";
+      setStockInlineError(msg);
+      setError(msg);
       return;
     }
     setStockSaving(true);
+    setStockInlineError("");
     setError("");
     setSuccess("");
     try {
@@ -976,7 +1010,9 @@ export default function ProductsPage({
       setStockReason("");
       await loadProducts();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Stock adjustment failed");
+      const msg = err instanceof Error ? err.message : "Stock adjustment failed";
+      setStockInlineError(msg);
+      setError(msg);
     } finally {
       setStockSaving(false);
     }
@@ -1036,7 +1072,7 @@ export default function ProductsPage({
               )
                 resetForm();
             }}
-            className="rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-medium"
+            className="rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:bg-[#121A30] dark:text-slate-200 dark:hover:bg-white/5"
           >
             Back to All Products
           </button>
@@ -1068,11 +1104,13 @@ export default function ProductsPage({
           {Object.keys(fieldErrors).length > 0 && (
             <div
               role="alert"
-              className="rounded-xl bg-red-50 p-4 text-sm text-red-700"
+              className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-950/50 dark:text-red-300"
             >
               Correct the highlighted fields:{" "}
-              {Object.keys(fieldErrors).join(", ")}. Your changes have been
-              kept.
+              {Object.keys(fieldErrors)
+                .map((key) => fieldLabels[key] || key)
+                .join(", ")}
+              . Your changes have been kept.
             </div>
           )}
           <fieldset disabled={saving}>
@@ -1080,7 +1118,7 @@ export default function ProductsPage({
               <div className="product-editor-main">
                 <ProductEditorSection
                   title="Basic information"
-                  description="Start with a clear name and helpful product details."
+                  description="Start with a clear product name, summary, and detailed description."
                 >
                   <label className="product-name-field full space-y-2 text-sm font-medium">
                     Product Name
@@ -1088,6 +1126,7 @@ export default function ProductsPage({
                       className={inputClass}
                       required
                       minLength={2}
+                      placeholder="e.g. Classic Cotton Polo Shirt"
                       aria-invalid={!!fieldErrors.name}
                       aria-describedby={
                         fieldErrors.name ? "product-error-name" : undefined
@@ -1096,8 +1135,10 @@ export default function ProductsPage({
                       onChange={(e) => {
                         const name = e.target.value;
                         const suggestedSku =
-                          form.sku ||
-                          "DS-" + crypto.randomUUID().slice(0, 8).toUpperCase();
+                          !editingId && !skuTouched && !form.sku
+                            ? "DS-" +
+                              crypto.randomUUID().slice(0, 8).toUpperCase()
+                            : form.sku;
                         setForm((prev) => ({
                           ...prev,
                           name,
@@ -1123,7 +1164,7 @@ export default function ProductsPage({
                     {fieldErrors.name && (
                       <span
                         id="product-error-name"
-                        className="block text-xs text-red-700"
+                        className="block text-xs text-red-700 dark:text-red-400"
                       >
                         {fieldErrors.name}
                       </span>
@@ -1133,8 +1174,9 @@ export default function ProductsPage({
                     Short Description
                     <textarea
                       className={inputClass}
-                      rows={4}
+                      rows={2}
                       maxLength={500}
+                      placeholder="Brief summary shown on product cards and search previews (optional)"
                       value={form.shortDescription}
                       onChange={(e) =>
                         setForm({ ...form, shortDescription: e.target.value })
@@ -1310,83 +1352,122 @@ export default function ProductsPage({
                   title="Inventory"
                   description="Every product needs a unique SKU. Opening stock applies to new simple products."
                 >
-                  <label className="space-y-2 text-sm font-medium">
-                    SKU
-                    <input
-                      className={inputClass}
-                      required
-                      aria-invalid={!!fieldErrors.sku}
-                      aria-describedby={
-                        fieldErrors.sku ? "product-error-sku" : undefined
-                      }
-                      value={form.sku}
-                      onChange={(e) =>
-                        setForm({ ...form, sku: e.target.value })
-                      }
-                    />
+                  <div className="space-y-2">
+                    <label
+                      htmlFor="product-sku-input"
+                      className="block text-sm font-medium"
+                    >
+                      SKU
+                    </label>
+                    <div className="flex gap-2">
+                      <input
+                        id="product-sku-input"
+                        className={inputClass}
+                        required
+                        placeholder="e.g. DS-1A2B3C4D"
+                        aria-invalid={!!fieldErrors.sku}
+                        aria-describedby={
+                          fieldErrors.sku ? "product-error-sku" : undefined
+                        }
+                        value={form.sku}
+                        onChange={(e) => {
+                          setSkuTouched(true);
+                          setForm({ ...form, sku: e.target.value });
+                        }}
+                      />
+                      {!editingId && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSkuTouched(true);
+                            setForm({
+                              ...form,
+                              sku:
+                                "DS-" +
+                                crypto.randomUUID().slice(0, 8).toUpperCase(),
+                            });
+                          }}
+                          className="shrink-0 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/5"
+                        >
+                          Auto
+                        </button>
+                      )}
+                    </div>
                     {fieldErrors.sku && (
                       <span
                         id="product-error-sku"
-                        className="block text-xs text-red-700"
+                        className="block text-xs text-red-700 dark:text-red-400"
                       >
                         {fieldErrors.sku}
                       </span>
                     )}
-                  </label>
-                  <ProductFields
-                    tab="general"
-                    only={["barcode"]}
-                    value={extra}
-                    onChange={setExtra}
-                    regularPrice={form.price}
-                  />
-                  <ProductFields
-                    tab="inventory"
-                    value={extra}
-                    onChange={setExtra}
-                    regularPrice={form.price}
-                  />
+                  </div>
                   {extra.trackInventory && extra.type === "SIMPLE" && (
-                    <>
-                      <label className="space-y-2 text-sm font-medium">
-                        Stock Quantity
-                        <input
-                          className={inputClass}
-                          type="number"
-                          min="0"
-                          step="1"
-                          required
-                          disabled={!!editingId}
-                          aria-invalid={!!fieldErrors.stock}
-                          aria-describedby={
-                            fieldErrors.stock
-                              ? "product-error-stock"
-                              : undefined
-                          }
-                          value={form.stock}
-                          onChange={(e) =>
-                            setForm({ ...form, stock: e.target.value })
-                          }
-                        />
-                        {fieldErrors.stock && (
-                          <span
-                            id="product-error-stock"
-                            className="block text-xs text-red-700"
-                          >
-                            {fieldErrors.stock}
-                          </span>
-                        )}
-                      </label>
-
-                      <div className="rounded-xl border border-slate-200 p-4 text-sm text-slate-600">
+                    <label className="space-y-2 text-sm font-medium">
+                      Stock Quantity
+                      <input
+                        className={inputClass}
+                        type="number"
+                        min="0"
+                        step="1"
+                        required
+                        disabled={!!editingId}
+                        aria-invalid={!!fieldErrors.stock}
+                        aria-describedby={
+                          fieldErrors.stock
+                            ? "product-error-stock"
+                            : undefined
+                        }
+                        value={form.stock}
+                        onChange={(e) =>
+                          setForm({ ...form, stock: e.target.value })
+                        }
+                      />
+                      <span className="block text-xs font-normal text-slate-500 dark:text-slate-400">
                         {editingId
-                          ? "To record a reason for a stock change, use the IN/OUT actions in the product table."
-                          : "This quantity will create an opening inventory movement when the product is saved."}
-                      </div>
-                    </>
+                          ? "Use IN/OUT actions in the product table to adjust stock with a reason."
+                          : "Creates an opening inventory movement when saved."}
+                      </span>
+                      {fieldErrors.stock && (
+                        <span
+                          id="product-error-stock"
+                          className="block text-xs text-red-700 dark:text-red-400"
+                        >
+                          {fieldErrors.stock}
+                        </span>
+                      )}
+                    </label>
                   )}
+                  <div className="md:col-span-2">
+                    <ProductFields
+                      tab="inventory"
+                      only={["trackInventory"]}
+                      value={extra}
+                      onChange={setExtra}
+                      regularPrice={form.price}
+                    />
+                  </div>
+                  <details className="md:col-span-2">
+                    <summary>Barcode &amp; backorder policy</summary>
+                    <div className="product-editor-fields">
+                      <ProductFields
+                        tab="general"
+                        only={["barcode"]}
+                        value={extra}
+                        onChange={setExtra}
+                        regularPrice={form.price}
+                      />
+                      <ProductFields
+                        tab="inventory"
+                        exclude={["trackInventory"]}
+                        value={extra}
+                        onChange={setExtra}
+                        regularPrice={form.price}
+                      />
+                    </div>
+                  </details>
                   {editingId && extra.trackInventory && (
-                    <p className="text-sm text-slate-500 md:col-span-2">
+                    <p className="text-sm text-slate-500 dark:text-slate-400 md:col-span-2">
                       Low stock alert:{" "}
                       {initialProduct?.inventory?.lowStockAt ?? 5} units. Use
                       IN/OUT actions to retain stock history.
@@ -1412,10 +1493,11 @@ export default function ProductsPage({
                       />
                       <div className="md:col-span-2 space-y-5">
                         {!editingId ? (
-                          <div className="rounded-xl border border-dashed border-indigo-200 bg-indigo-50 p-6 text-sm text-indigo-800">
-                            First complete the required product fields and click
-                            Create Product. Then edit the saved product to add
-                            variants.
+                          <div className="rounded-xl border border-dashed border-indigo-200 bg-indigo-50 p-5 text-sm text-indigo-800 dark:border-indigo-500/30 dark:bg-indigo-950/40 dark:text-indigo-200">
+                            Complete the required fields above and click{" "}
+                            <strong>Save Draft</strong> or{" "}
+                            <strong>Publish Product</strong> — you’ll go
+                            straight to adding variants.
                           </div>
                         ) : (
                           <>
@@ -1455,7 +1537,7 @@ export default function ProductsPage({
                                 disabled={
                                   variantBusy || extra.type !== "VARIABLE"
                                 }
-                                className="rounded-lg border px-3 py-2 text-sm"
+                                className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium hover:bg-slate-50 disabled:opacity-50 dark:border-white/10 dark:hover:bg-white/5"
                                 onClick={() => void generateVariants()}
                               >
                                 Generate combinations
@@ -1479,7 +1561,7 @@ export default function ProductsPage({
                                   !variantPrice ||
                                   !variants.length
                                 }
-                                className="rounded-lg border px-3 py-2 text-sm"
+                                className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium hover:bg-slate-50 disabled:opacity-50 dark:border-white/10 dark:hover:bg-white/5"
                                 onClick={() => void bulkVariantPrice()}
                               >
                                 Price all variants
@@ -1688,24 +1770,27 @@ export default function ProductsPage({
                 <ProductEditorSection title="Product status" description="">
                   <ProductFields
                     tab="publishing"
+                    exclude={editingId ? [] : ["status"]}
                     value={extra}
                     onChange={setExtra}
                     regularPrice={form.price}
                   />
                 </ProductEditorSection>
                 <ProductEditorSection title="Organization" description="">
-                  <label className="text-sm font-medium">
-                    Search categories
-                    <input
-                      className={inputClass}
-                      type="search"
-                      value={categorySearch}
-                      onChange={(event) =>
-                        setCategorySearch(event.target.value)
-                      }
-                      placeholder="Search by category name"
-                    />
-                  </label>
+                  {categories.length > 8 && (
+                    <label className="text-sm font-medium">
+                      Search categories
+                      <input
+                        className={inputClass}
+                        type="search"
+                        value={categorySearch}
+                        onChange={(event) =>
+                          setCategorySearch(event.target.value)
+                        }
+                        placeholder="Search by category name"
+                      />
+                    </label>
+                  )}
                   <label className="space-y-2 text-sm font-medium">
                     Category
                     <select
@@ -1742,7 +1827,7 @@ export default function ProductsPage({
                     {fieldErrors.categoryId && (
                       <span
                         id="product-error-categoryId"
-                        className="block text-xs text-red-700"
+                        className="block text-xs text-red-700 dark:text-red-400"
                       >
                         {fieldErrors.categoryId}
                       </span>
@@ -1760,13 +1845,18 @@ export default function ProductsPage({
                       placeholder="Optional brand"
                     />
                   </label>
-                  <ProductFields
-                    tab="general"
-                    only={["tags", "collections"]}
-                    value={extra}
-                    onChange={setExtra}
-                    regularPrice={form.price}
-                  />
+                  <details>
+                    <summary>Tags &amp; collections</summary>
+                    <div className="product-editor-fields">
+                      <ProductFields
+                        tab="general"
+                        only={["tags", "collections"]}
+                        value={extra}
+                        onChange={setExtra}
+                        regularPrice={form.price}
+                      />
+                    </div>
+                  </details>
                 </ProductEditorSection>
                 <ProductEditorSection
                   title="Search engine listing"
@@ -1850,15 +1940,15 @@ export default function ProductsPage({
               </aside>
             </div>
             <div className="product-editor-actions">
-              <span className="text-sm text-slate-500">
+              <span className="text-sm text-slate-500 dark:text-slate-400">
                 {saving
-                  ? "Saving product and images?"
+                  ? "Saving product and images…"
                   : "Changes are saved when you choose an action."}
               </span>
               <div className="flex flex-wrap gap-3">
                 <button
                   type="button"
-                  className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm"
+                  className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:bg-[#151B2B] dark:text-slate-200 dark:hover:bg-white/10"
                   onClick={async () => {
                     if (
                       (pendingImages.length === 0 &&
@@ -1875,7 +1965,7 @@ export default function ProductsPage({
                   name="intent"
                   value="DRAFT"
                   disabled={saving}
-                  className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold"
+                  className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-white/10 dark:bg-[#151B2B] dark:text-slate-200 dark:hover:bg-white/10"
                 >
                   Save Draft
                 </button>
@@ -1884,10 +1974,10 @@ export default function ProductsPage({
                   name="intent"
                   value={extra.status === "DRAFT" ? "ACTIVE" : extra.status}
                   disabled={saving}
-                  className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+                  className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-50"
                 >
                   {saving
-                    ? "Saving?"
+                    ? "Saving…"
                     : extra.status === "DRAFT"
                       ? "Publish Product"
                       : "Update Product"}
@@ -1904,6 +1994,7 @@ export default function ProductsPage({
           onEdit={(product) => router.push("/products/" + product.id + "/edit")}
           onStock={(product, type) => {
             setStockAction({ product, type });
+            setStockInlineError("");
             setStockQuantity("1");
             setStockReason("");
             setStockReference("");
@@ -1922,14 +2013,17 @@ export default function ProductsPage({
           <form
             onSubmit={saveVariant}
             noValidate
-            role="dialog"
-            aria-modal="true"
             aria-label="Variant editor"
-            className="max-h-[90vh] w-full max-w-lg space-y-4 overflow-auto rounded-2xl bg-white p-6 shadow-xl"
+            className="space-y-5"
           >
-            <h2 className="text-xl font-bold">
-              {editingVariantId ? "Edit Variant" : "Add Variant"}
-            </h2>
+            {variantInlineError && (
+              <p
+                role="alert"
+                className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:border-red-500/30 dark:bg-red-950/50 dark:text-red-300"
+              >
+                {variantInlineError}
+              </p>
+            )}
 
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block space-y-2 text-sm font-medium">
@@ -2041,48 +2135,53 @@ export default function ProductsPage({
                 </label>
               ))}
             </div>
-            <label className="flex items-center gap-3 text-sm">
-              <input
-                type="checkbox"
-                checked={variantForm.isDefault}
-                onChange={(e) =>
-                  setVariantForm({
-                    ...variantForm,
-                    isDefault: e.target.checked,
-                  })
-                }
-              />
-              Default variant
-            </label>
-            <label className="flex items-center gap-3 text-sm">
-              <input
-                type="checkbox"
-                checked={variantForm.isActive}
-                onChange={(e) =>
-                  setVariantForm({ ...variantForm, isActive: e.target.checked })
-                }
-              />{" "}
-              Active Variant
-            </label>
-            <div className="flex gap-3">
+            <div className="flex flex-wrap items-center gap-6 pt-1">
+              <label className="flex items-center gap-2.5 text-sm font-medium">
+                <input
+                  type="checkbox"
+                  checked={variantForm.isDefault}
+                  onChange={(e) =>
+                    setVariantForm({
+                      ...variantForm,
+                      isDefault: e.target.checked,
+                    })
+                  }
+                />
+                Default variant
+              </label>
+              <label className="flex items-center gap-2.5 text-sm font-medium">
+                <input
+                  type="checkbox"
+                  checked={variantForm.isActive}
+                  onChange={(e) =>
+                    setVariantForm({
+                      ...variantForm,
+                      isActive: e.target.checked,
+                    })
+                  }
+                />
+                Active Variant
+              </label>
+            </div>
+            <div className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 pt-4 dark:border-white/[0.07]">
+              <button
+                type="button"
+                disabled={variantBusy}
+                onClick={closeVariantModal}
+                className="rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5"
+              >
+                Cancel
+              </button>
               <button
                 type="submit"
                 disabled={variantBusy}
-                className="rounded-xl bg-indigo-600 px-5 py-3 font-semibold text-white disabled:opacity-50"
+                className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-50"
               >
                 {variantBusy
                   ? "Saving..."
                   : editingVariantId
                     ? "Update Variant"
                     : "Create Variant"}
-              </button>
-              <button
-                type="button"
-                disabled={variantBusy}
-                onClick={closeVariantModal}
-                className="rounded-xl border px-5 py-3"
-              >
-                Cancel
               </button>
             </div>
           </form>
@@ -2093,22 +2192,33 @@ export default function ProductsPage({
         <Modal
           title="Stock adjustment"
           busy={stockSaving}
-          onClose={() => setStockAction(null)}
+          onClose={() => {
+            setStockInlineError("");
+            setStockAction(null);
+          }}
         >
           <form
             onSubmit={submitStockAdjustment}
-            role="dialog"
-            aria-modal="true"
             aria-label="Stock adjustment"
-            className="w-full max-w-md space-y-4 rounded-2xl bg-white p-6 shadow-xl"
+            className="space-y-4"
           >
-            <h2 className="text-xl font-bold">
-              Stock {stockAction.type} · {stockAction.product.name}
-            </h2>
-            <p className="text-sm text-slate-600">
-              Available: {stockAction.product.availableStock} · Reserved:{" "}
-              {stockAction.product.inventory?.reserved ?? 0}
-            </p>
+            {stockInlineError && (
+              <p
+                role="alert"
+                className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:border-red-500/30 dark:bg-red-950/50 dark:text-red-300"
+              >
+                {stockInlineError}
+              </p>
+            )}
+            <div>
+              <p className="text-base font-semibold">
+                Stock {stockAction.type} · {stockAction.product.name}
+              </p>
+              <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+                Available: {stockAction.product.availableStock} · Reserved:{" "}
+                {stockAction.product.inventory?.reserved ?? 0}
+              </p>
+            </div>
             <label className="block space-y-2 text-sm font-medium">
               Quantity
               <input
@@ -2140,23 +2250,26 @@ export default function ProductsPage({
                 onChange={(e) => setStockReason(e.target.value)}
               />
             </label>
-            <div className="flex gap-3">
+            <div className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 pt-4 dark:border-white/[0.07]">
+              <button
+                type="button"
+                disabled={stockSaving}
+                onClick={() => {
+                  setStockInlineError("");
+                  setStockAction(null);
+                }}
+                className="rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5"
+              >
+                Cancel
+              </button>
               <button
                 type="submit"
                 disabled={stockSaving}
-                className="rounded-xl bg-indigo-600 px-5 py-3 font-semibold text-white disabled:opacity-50"
+                className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-50"
               >
                 {stockSaving
                   ? "Saving..."
                   : `Confirm Stock ${stockAction.type}`}
-              </button>
-              <button
-                type="button"
-                disabled={stockSaving}
-                onClick={() => setStockAction(null)}
-                className="rounded-xl border px-5 py-3"
-              >
-                Cancel
               </button>
             </div>
           </form>
@@ -2164,34 +2277,20 @@ export default function ProductsPage({
       )}
       {historyProduct && (
         <Modal
-          title="Stock movement history"
+          title={`Stock History · ${historyProduct.name}`}
           onClose={() => setHistoryProduct(null)}
         >
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-label="Stock movement history"
-            className="w-full max-w-3xl rounded-2xl bg-white p-6 shadow-xl"
-          >
-            <div className="mb-4 flex items-center justify-between gap-3">
-              <h2 className="text-xl font-bold">
-                Stock History · {historyProduct.name}
-              </h2>
-              <button
-                onClick={() => setHistoryProduct(null)}
-                className="rounded-lg border px-4 py-2"
-              >
-                Close
-              </button>
-            </div>
+          <section aria-label="Stock movement history">
             <div className="max-h-[65vh] overflow-auto">
               {historyLoading ? (
                 <p className="p-4">Loading history...</p>
               ) : movements.length === 0 ? (
-                <p className="p-4 text-slate-500">No movements found.</p>
+                <p className="p-4 text-slate-500 dark:text-slate-400">
+                  No movements found.
+                </p>
               ) : (
                 <table className="w-full min-w-[600px] text-left text-sm">
-                  <thead className="bg-slate-50">
+                  <thead className="bg-slate-50 dark:bg-[#151B2B]">
                     <tr>
                       <th className="p-3">Date</th>
                       <th className="p-3">Type</th>
@@ -2202,7 +2301,10 @@ export default function ProductsPage({
                   </thead>
                   <tbody>
                     {movements.map((movement) => (
-                      <tr key={movement.id} className="border-t">
+                      <tr
+                        key={movement.id}
+                        className="border-t border-slate-100 dark:border-white/[0.07]"
+                      >
                         <td className="p-3">
                           {new Date(movement.createdAt).toLocaleString()}
                         </td>

@@ -51,7 +51,7 @@ export function PendingProductImages({
   }
   return (
     <div
-      className="space-y-4 rounded-xl border border-dashed border-indigo-200 bg-indigo-50/40 p-5"
+      className="space-y-4 rounded-xl border border-dashed border-indigo-200 bg-indigo-50/40 p-5 dark:border-indigo-500/30 dark:bg-indigo-950/20"
       onDragOver={(event) => event.preventDefault()}
       onDrop={(event) => {
         event.preventDefault();
@@ -65,14 +65,14 @@ export function PendingProductImages({
           multiple
           accept="image/jpeg,image/png,image/webp"
           disabled={disabled}
-          className="mt-3 block w-full rounded-lg border bg-white p-3"
+          className="mt-3 block w-full rounded-lg border border-slate-200 bg-white p-3 dark:border-white/10 dark:bg-[#080B0F]"
           onChange={(event) => {
             choose(Array.from(event.target.files ?? []));
             event.target.value = "";
           }}
         />
       </label>
-      <p className="text-sm text-slate-600">
+      <p className="text-sm text-slate-600 dark:text-slate-400">
         Images upload automatically when you save the product. Up to 20 images,
         5 MB each.
       </p>
@@ -82,7 +82,7 @@ export function PendingProductImages({
           <span className="min-w-0 flex-1 truncate text-sm">
             {file.name}
             {index === 0 && (
-              <span className="block text-xs text-indigo-600">
+              <span className="block text-xs text-indigo-600 dark:text-amber-400">
                 Primary image if this is the first upload
               </span>
             )}
@@ -95,7 +95,7 @@ export function PendingProductImages({
                 disabled || index + delta < 0 || index + delta >= files.length
               }
               aria-label={`${delta < 0 ? "Move up" : "Move down"} ${file.name}`}
-              className="rounded border px-2 py-1 text-sm disabled:opacity-30"
+              className="rounded border border-slate-200 px-2 py-1 text-sm hover:bg-slate-50 disabled:opacity-30 dark:border-white/10 dark:hover:bg-white/5"
               onClick={() => {
                 const next = [...files];
                 [next[index], next[index + delta]] = [
@@ -111,7 +111,7 @@ export function PendingProductImages({
           <button
             type="button"
             disabled={disabled}
-            className="text-sm text-red-700 disabled:opacity-50"
+            className="text-sm text-red-700 hover:underline disabled:opacity-50 dark:text-red-400"
             aria-label={`Remove ${file.name}`}
             onClick={() => onChange(files.filter((_, i) => i !== index))}
           >

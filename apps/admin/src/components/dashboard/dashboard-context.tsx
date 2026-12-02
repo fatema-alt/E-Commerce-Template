@@ -83,15 +83,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   const [customFrom, setCustomFrom] = useState<string>("");
   const [customTo, setCustomTo] = useState<string>("");
   const [compare, setCompareState] = useState<CompareMode>("prev_period");
-  const [locale, setLocaleState] = useState<Locale>(() => {
-    if (typeof window === "undefined") return "en";
-    try {
-      const stored = localStorage.getItem(LOCALE_KEY);
-      return stored === "bn" ? "bn" : "en";
-    } catch {
-      return "en";
-    }
-  });
+  const locale: Locale = "en";
 
   const [data, setData] = useState<DashboardOverviewResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -108,9 +100,9 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   const dict = useMemo(() => getDashboardDictionary(locale), [locale]);
 
   function setLocale(newLocale: Locale) {
-    setLocaleState(newLocale);
+    void newLocale;
     try {
-      localStorage.setItem(LOCALE_KEY, newLocale);
+      localStorage.removeItem(LOCALE_KEY);
     } catch {
       // ignore
     }

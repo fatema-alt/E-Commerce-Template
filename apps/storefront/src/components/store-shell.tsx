@@ -4,36 +4,22 @@ import Link from "next/link";
 import { SearchCombobox } from "./search-combobox";
 import { AnnouncementRibbon } from "./store-engagement";
 import { ThemeSwitcher } from "./theme-switcher";
-import { LanguageSwitcher } from "./language-switcher";
 import { ShoppingLinks } from "./shopping-actions";
 import { BrandLogo } from "./brand-logo";
 import { assetSource, safeHref, type CmsConfig, type MenuItem } from "../lib/cms";
 import { useLanguage } from "../lib/i18n";
 
 function Menu({ items }: { items: MenuItem[] }) {
-  const { t, locale } = useLanguage();
-
-  const translateMenuLabel = (label: string): string => {
-    if (locale !== "bn") return label;
-    const lower = label.trim().toLowerCase();
-    if (lower === "shop all" || lower === "all products" || lower === "shop") return t("nav_shop_all");
-    if (lower === "categories" || lower === "browse categories" || lower === "shop by category") return t("nav_categories");
-    if (lower === "wishlist" || lower === "saved favourites" || lower === "your wishlist") return t("nav_wishlist");
-    if (lower === "track order" || lower === "track your order" || lower === "track") return t("nav_track");
-    if (lower === "shopping help" || lower === "help" || lower === "support") return t("nav_help");
-    return label;
-  };
-
   return (
     <ul className="cms-menu">
       {items.map((item) => (
         <li key={item.id}>
           {safeHref(item.href) && (
-            <Link href={safeHref(item.href)!}>{translateMenuLabel(item.label)}</Link>
+            <Link href={safeHref(item.href)!}>{item.label}</Link>
           )}
           {item.children?.length ? (
             <details>
-              <summary>More: {translateMenuLabel(item.label)}</summary>
+              <summary>More: {item.label}</summary>
               <Menu items={item.children} />
             </details>
           ) : null}
@@ -78,7 +64,6 @@ export function Header({ config }: { config: CmsConfig }) {
           {(!settings.header ||
             settings.header.searchPlacement === "header") && <SearchCombobox />}
           <ShoppingLinks />
-          <LanguageSwitcher />
           <ThemeSwitcher />
         </div>
         {settings.header?.searchPlacement === "below" && (

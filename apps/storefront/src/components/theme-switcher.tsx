@@ -41,8 +41,12 @@ export function ThemeSwitcher() {
   useEffect(() => {
     apply();
     const media = matchMedia("(prefers-color-scheme: dark)");
-    media.addEventListener("change", apply);
-    return () => media.removeEventListener("change", apply);
+    const handleMediaChange = () => {
+      apply();
+      window.dispatchEvent(new Event(event));
+    };
+    media.addEventListener("change", handleMediaChange);
+    return () => media.removeEventListener("change", handleMediaChange);
   }, []);
   return (
     <button

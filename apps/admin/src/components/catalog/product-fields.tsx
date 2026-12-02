@@ -59,23 +59,52 @@ export function extraFromProduct(product: object): ExtraFields {
 }
 export function extraPayload(fields: ExtraFields) {
   return Object.fromEntries(
-    Object.entries(fields).map(([key, value]) => [
-      key,
-      key === "tags" || key === "collections"
-        ? String(value)
+    Object.entries(fields).map(([key, value]) => {
+      if (key === "tags" || key === "collections") {
+        return [
+          key,
+          String(value)
             .split(",")
             .map((v) => v.trim())
-            .filter(Boolean)
-        : key === "options"
-          ? JSON.parse(String(value))
-          : key === "saleStartsAt" || key === "saleEndsAt"
-            ? value
-              ? new Date(String(value) + "Z").toISOString()
-              : null
-            : value === ""
-              ? null
-              : value,
-    ]),
+            .filter(Boolean),
+        ];
+      }
+      if (key === "options") {
+        let parsed: unknown = [];
+        try {
+          parsed = JSON.parse(String(value));
+        } catch {
+          parsed = [];
+        }
+        const cleaned = Array.isArray(parsed)
+          ? parsed
+              .filter(
+                (item): item is { name: string; values: unknown[] } =>
+                  Boolean(item) &&
+                  typeof item === "object" &&
+                  typeof (item as { name?: unknown }).name === "string" &&
+                  Array.isArray((item as { values?: unknown }).values),
+              )
+              .map((item) => ({
+                name: item.name.trim(),
+                values: item.values
+                  .map((entry) => String(entry).trim())
+                  .filter(Boolean),
+              }))
+              .filter((item) => item.name.length > 0 && item.values.length > 0)
+          : [];
+        return [key, cleaned];
+      }
+      if (key === "saleStartsAt" || key === "saleEndsAt") {
+        const ts = value ? Date.parse(String(value) + "Z") : NaN;
+        return [key, !Number.isNaN(ts) ? new Date(ts).toISOString() : null];
+      }
+      if (key === "countryOfOrigin" || key === "currency") {
+        const trimmed = String(value).trim().toUpperCase();
+        return [key, trimmed === "" ? null : trimmed];
+      }
+      return [key, value === "" ? null : value];
+    }),
   );
 }
 
@@ -118,7 +147,13 @@ export function ProductFields({
       margin = (Number(percent) / 100).toFixed(2) + "%";
     }
   }
-  const text = (key: Key, label: string, type = "text", maxLength = 200) =>
+  const text = (
+    key: Key,
+    label: string,
+    type = "text",
+    maxLength = 200,
+    placeholder?: string,
+  ) =>
     visible(key) ? (
       <label key={key} className="space-y-2 text-sm font-medium">
         {label}
@@ -134,8 +169,16 @@ export function ProductFields({
               : undefined
           }
           maxLength={maxLength}
+          placeholder={placeholder}
           value={String(value[key])}
-          onChange={(e) => onChange({ ...value, [key]: e.target.value })}
+          onChange={(e) => {
+            const raw = e.target.value;
+            const next =
+              key === "countryOfOrigin" || key === "currency"
+                ? raw.toUpperCase()
+                : raw;
+            onChange({ ...value, [key]: next });
+          }}
         />
       </label>
     ) : null;
@@ -152,7 +195,7 @@ export function ProductFields({
     ) : null;
   const select = (key: Key, label: string, options: string[]) =>
     visible(key) ? (
-      <label className="space-y-2 text-sm font-medium">
+      <label key={key} className="space-y-2 text-sm font-medium">
         {label}
         <select
           className={control}
@@ -192,17 +235,17 @@ export function ProductFields({
       )}
       {tab === "pricing" && (
         <>
-          {text("costPrice", "Cost price (administrators only)", "number")}
-          {text("compareAtPrice", "Compare-at price", "number")}
+          {text("costPrice", "Cost price (administrators only)", "number", 20, "0.00")}
+          {text("compareAtPrice", "Compare-at price", "number", 20, "0.00")}
           {margin && visible("costPrice") && (
-            <p className="text-sm text-indigo-600 md:col-span-2">
+            <p className="text-sm font-medium text-indigo-600 dark:text-amber-400 md:col-span-2">
               Gross margin at regular price: {margin}
             </p>
           )}
           {text("saleStartsAt", "Sale starts (UTC)", "datetime-local")}
           {text("saleEndsAt", "Sale ends (UTC)", "datetime-local")}
-          {text("currency", "Currency (ISO 4217)", "text", 3)}
-          {text("taxClass", "Tax class", "text", 50)}
+          {text("currency", "Currency (ISO 4217)", "text", 3, "BDT")}
+          {text("taxClass", "Tax class", "text", 50, "standard")}
           {check("taxInclusive", "Prices include tax")}
         </>
       )}
@@ -221,29 +264,37 @@ export function ProductFields({
         <>
           {check("requiresShipping", "Physical product / requires shipping")}
           {check("freeShipping", "Eligible for free shipping")}
-          {text("shippingClass", "Shipping class", "text", 100)}
-          {text("weight", "Weight", "number")}
+          {text("weight", "Weight", "number", 20, "0.00")}
           {select("weightUnit", "Weight unit", ["kg", "g", "lb", "oz"])}
-          {select("dimensionUnit", "Dimension unit", ["cm", "mm", "in", "m"])}
-          {text("length", "Length", "number")}
-          {text("width", "Width", "number")}
-          {text("height", "Height", "number")}
-          {text(
-            "countryOfOrigin",
-            "Country of origin (ISO alpha-2)",
-            "text",
-            2,
+          {value.requiresShipping && (
+            <details className="md:col-span-2">
+              <summary>Dimensions, customs &amp; shipping class</summary>
+              <div className="product-editor-fields">
+                {text("shippingClass", "Shipping class", "text", 100)}
+                {select("dimensionUnit", "Dimension unit", ["cm", "mm", "in", "m"])}
+                {text("length", "Length", "number", 20, "0.00")}
+                {text("width", "Width", "number", 20, "0.00")}
+                {text("height", "Height", "number", 20, "0.00")}
+                {text(
+                  "countryOfOrigin",
+                  "Country of origin (ISO alpha-2)",
+                  "text",
+                  2,
+                  "BD",
+                )}
+                {text("hsCode", "Harmonized tariff code", "text", 10, "610910")}
+              </div>
+            </details>
           )}
-          {text("hsCode", "Harmonized tariff code", "text", 10)}
         </>
       )}
       {tab === "seo" && (
         <>
-          {text("canonicalUrl", "Canonical URL", "url", 2048)}
+          {text("canonicalUrl", "Canonical URL", "url", 2048, "https://")}
           {check("noIndex", "Hide from search engines (noindex)")}
           {text("socialTitle", "Social sharing title")}
           {text("socialDescription", "Social sharing description", "text", 500)}
-          {text("socialImage", "Social sharing image URL", "url", 2048)}
+          {text("socialImage", "Social sharing image URL", "url", 2048, "https://")}
         </>
       )}
       {tab === "publishing" && (
@@ -255,7 +306,7 @@ export function ProductFields({
           ])}
           {check("isVisible", "Visible on storefront")}
           {check("isFeatured", "Featured product")}
-          <p className="text-sm text-slate-500 md:col-span-2">
+          <p className="text-sm text-slate-500 dark:text-slate-400 md:col-span-2">
             Active products require a name, SKU, category and valid pricing.
             Drafts, archived products and hidden products are excluded from
             public catalog APIs.
