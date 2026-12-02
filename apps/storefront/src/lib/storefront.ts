@@ -286,7 +286,15 @@ export function resolveMediaOrigin(): string {
   const base = resolveApiBaseUrl();
   try {
     const parsed = new URL(base);
-    if (!parsed.hostname.includes("localhost") && parsed.hostname !== "127.0.0.1") {
+    const isLocalHost =
+      parsed.hostname.includes("localhost") || parsed.hostname === "127.0.0.1";
+    const isProductionSiteOrigin =
+      process.env.STOREFRONT_ORIGIN?.includes("digislashagency.com") ||
+      process.env.STOREFRONT_ORIGIN?.includes("dsmart");
+    if (!isLocalHost) {
+      return parsed.origin;
+    }
+    if (process.env.STOREFRONT_API_BASE_URL?.trim() && !isProductionSiteOrigin) {
       return parsed.origin;
     }
   } catch {}
@@ -328,36 +336,8 @@ export function imageUrl(v: unknown): string | null {
   if (!str) return null;
   if (str.startsWith("data:")) return str;
 
-  // Determine active target origin
-  let targetOrigin = "";
-  if (typeof window !== "undefined") {
-    const host = window.location.hostname;
-    if (host.includes("digislashagency.com") || host.includes("dsmart")) {
-      targetOrigin = "https://api.dsmart.digislashagency.com";
-    } else if (host !== "localhost" && host !== "127.0.0.1") {
-      targetOrigin = `${window.location.protocol}//api.${window.location.host}`;
-    }
-  }
-
-  if (!targetOrigin) {
-    try {
-      const parsedBase = new URL(apiBase);
-      if (parsedBase.hostname.includes("localhost") || parsedBase.hostname === "127.0.0.1") {
-        if (
-          process.env.NODE_ENV === "production" ||
-          process.env.STOREFRONT_ORIGIN?.includes("digislashagency.com")
-        ) {
-          targetOrigin = "https://api.dsmart.digislashagency.com";
-        } else {
-          targetOrigin = parsedBase.origin;
-        }
-      } else {
-        targetOrigin = parsedBase.origin;
-      }
-    } catch {
-      targetOrigin = "https://api.dsmart.digislashagency.com";
-    }
-  }
+  // Determine active target origin via shared resolver
+  const targetOrigin = resolveMediaOrigin();
 
   // Rewrite any legacy localhost/127.0.0.1 image URLs to the active API origin
   if (str.includes("localhost:4000") || str.includes("127.0.0.1:4000") || str.includes("localhost:3000")) {
@@ -389,6 +369,10 @@ export function imageUrl(v: unknown): string | null {
   }
   return null;
 }
+function normalizeCategoryName(name: string): string {
+  return name.replace(/\bFashoin\b/gi, "Fashion");
+}
+
 function category(v: unknown): Category | null {
   if (
     !record(v) ||
@@ -399,7 +383,7 @@ function category(v: unknown): Category | null {
     return null;
   return {
     id: v.id,
-    name: v.name,
+    name: normalizeCategoryName(v.name),
     slug: v.slug,
     imageUrl: imageUrl(v.imageUrl),
     parentId: typeof v.parentId === "string" ? v.parentId : null,
@@ -581,3 +565,103 @@ export async function getCategory(slug: string): Promise<Category | null> {
     await getJson(`/storefront/categories/${encodeURIComponent(slug)}`),
   );
 }
+
+export type PublicReviewData = {
+  items: {
+    id: string;
+    authorName: string;
+    rating: number;
+    title?: string;
+    content: string;
+    createdAt: string;
+  }[];
+  summary: {
+    total: number;
+    averageRating: number;
+    verifiedTotal?: number;
+  };
+};
+
+export const getProductReviews = cache(
+  async (productId: string): Promise<PublicReviewData | null> => {
+    const data = await getJson(
+      `/shop/products/${encodeURIComponent(productId)}/reviews?page=1&limit=5`,
+    );
+    if (!record(data) || !record(data.summary)) return null;
+    const total = Number(data.summary.total ?? 0);
+    const averageRating = Number(data.summary.averageRating ?? 0);
+    const items = Array.isArray(data.items)
+      ? data.items
+          .filter(record)
+          .filter(
+            (r) =>
+              typeof r.id === "string" &&
+              typeof r.authorName === "string" &&
+              typeof r.rating === "number" &&
+              typeof r.content === "string" &&
+              typeof r.createdAt === "string",
+          )
+          .map((r) => ({
+            id: r.id as string,
+            authorName: r.authorName as string,
+            rating: r.rating as number,
+            title: typeof r.title === "string" ? r.title : undefined,
+            content: r.content as string,
+            createdAt: r.createdAt as string,
+          }))
+      : [];
+    return {
+      items,
+      summary: {
+        total: Number.isFinite(total) ? total : 0,
+        averageRating: Number.isFinite(averageRating) ? averageRating : 0,
+        verifiedTotal:
+          typeof data.summary.verifiedTotal === "number"
+            ? data.summary.verifiedTotal
+            : undefined,
+      },
+    };
+  },
+);
+
+export type StoreCommerceMeta = {
+  codEnabled: boolean;
+  fullEnabled: boolean;
+  partialEnabled: boolean;
+  discountValue: number;
+  methods: { name: string; type: string }[];
+  shippingRates: {
+    insideDhaka: number;
+    outsideDhaka: number;
+    freeAbove: number;
+  };
+};
+
+export const getStoreCommerceMeta = cache(
+  async (): Promise<StoreCommerceMeta> => {
+    const data = await getJson("/shop/payment-methods");
+    const settings = record(data) && record(data.settings) ? data.settings : null;
+    const rates =
+      record(data) && record(data.shippingRates) ? data.shippingRates : null;
+    const rawMethods =
+      record(data) && Array.isArray(data.methods) ? data.methods : [];
+    const inside = Number(rates?.insideDhaka);
+    const outside = Number(rates?.outsideDhaka);
+    const freeAbove = Number(rates?.freeAbove);
+    return {
+      codEnabled: settings?.codEnabled === true,
+      fullEnabled: settings?.fullEnabled !== false,
+      partialEnabled: settings?.partialEnabled !== false,
+      discountValue: Number(settings?.discountValue ?? 0) || 0,
+      methods: rawMethods
+        .filter(record)
+        .filter((m) => typeof m.name === "string" && typeof m.type === "string")
+        .map((m) => ({ name: m.name as string, type: m.type as string })),
+      shippingRates: {
+        insideDhaka: Number.isFinite(inside) && inside >= 0 ? inside : 80,
+        outsideDhaka: Number.isFinite(outside) && outside >= 0 ? outside : 150,
+        freeAbove: Number.isFinite(freeAbove) && freeAbove >= 0 ? freeAbove : 0,
+      },
+    };
+  },
+);

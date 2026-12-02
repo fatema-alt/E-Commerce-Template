@@ -95,6 +95,7 @@ export function ProductReviewsSection({
   const [identity, setIdentity] = useState({ name: "", email: "" });
   const [helpful, setHelpful] = useState<Record<string, boolean>>({});
   const helpfulPending = useRef(new Set<string>());
+  const [showWriteForm, setShowWriteForm] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -353,7 +354,7 @@ export function ProductReviewsSection({
           </div>
         </div>
       )}
-      <div className="feedback-body">
+      <div className={`feedback-body ${tab === "reviews" && data && data.summary.total === 0 && !showWriteForm && !message ? "is-empty-collapsed" : ""}`}>
         <div className="feedback-list" aria-busy={loading}>
           {loading ? (
             <p role="status">Loading customer feedback…</p>
@@ -361,11 +362,22 @@ export function ProductReviewsSection({
             !error &&
             (tab === "reviews" ? (
               !data?.items.length ? (
-                <p className="feedback-empty">
-                  {rating
-                    ? "No reviews match this rating."
-                    : "No reviews yet. Be the first to share your experience."}
-                </p>
+                <div className="feedback-empty">
+                  <p>
+                    {rating
+                      ? "No reviews match this rating."
+                      : "No reviews yet. Be the first to share your experience."}
+                  </p>
+                  {!rating && data?.summary.total === 0 && !showWriteForm && (
+                    <button
+                      type="button"
+                      className="secondary-button mt-3"
+                      onClick={() => setShowWriteForm(true)}
+                    >
+                      Write the first review
+                    </button>
+                  )}
+                </div>
               ) : (
                 data.items.map((review) => (
                   <article className="review-card" key={review.id}>
@@ -475,12 +487,13 @@ export function ProductReviewsSection({
             </nav>
           )}
         </div>
-        <form
-          key={tab}
-          onSubmit={submit}
-          className="feedback-form"
-          aria-busy={busy}
-        >
+        {(tab === "questions" || showWriteForm || message || (data && data.summary.total > 0)) && (
+          <form
+            key={tab}
+            onSubmit={submit}
+            className="feedback-form"
+            aria-busy={busy}
+          >
           <h3>{tab === "reviews" ? "Write a Review" : "Ask a Question"}</h3>
           <p>
             Share your experience with {productName}. Your email stays private.
@@ -591,12 +604,13 @@ export function ProductReviewsSection({
               {submitError}
             </p>
           )}
-          {message && (
-            <p role="status" className="shop-success">
-              {message}
-            </p>
-          )}
-        </form>
+            {message && (
+              <p role="status" className="shop-success">
+                {message}
+              </p>
+            )}
+          </form>
+        )}
       </div>
     </section>
   );

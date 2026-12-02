@@ -100,25 +100,53 @@ export function Header({ config }: { config: CmsConfig }) {
 export function Footer({ config }: { config: CmsConfig }) {
   const { settings } = config;
   const { t, formatNumber } = useLanguage();
+  const phone = settings.contact?.phone || settings.contactWidget?.phone?.number;
+  const email = settings.contact?.email || settings.contactWidget?.email?.address;
+  const address = settings.contact?.address || "Dhaka, Bangladesh";
+  const whatsappRaw = settings.contactWidget?.whatsapp?.enabled
+    ? settings.contactWidget.whatsapp.number
+    : undefined;
+  const whatsappHref = whatsappRaw
+    ? `https://wa.me/${whatsappRaw.replace(/[^\d]/g, "")}`
+    : undefined;
+  const socialAndLegal = [
+    ...(settings.socialLinks || []),
+    ...(whatsappHref &&
+    !(settings.socialLinks || []).some((s) =>
+      s.label.toLowerCase().includes("whatsapp"),
+    )
+      ? [{ label: "WhatsApp Support", href: whatsappHref }]
+      : []),
+    ...(settings.legalLinks || []),
+  ];
 
   return (
     <footer className={`footer tone-${config.tokens.footerStyle || "light"}`}>
       <div className="container footer-layout">
-        <div>
-          <Link href="/" className="wordmark" aria-label={`${config.siteName} homepage`}>
+        <div className="footer-brand-col">
+          <Link href="/" className="wordmark footer-wordmark" aria-label={`${config.siteName} homepage`}>
             <BrandLogo src={assetSource(config.assets, settings.logoAssetId)} name={config.siteName} />
           </Link>
           <p className="footer-tagline">{settings.tagline ?? (config.siteName === "DS Mart" ? t("footer_tagline") : config.siteName)}</p>
-          <p>{settings.description ?? (config.siteName === "DS Mart" ? t("footer_desc") : `Shop the latest at ${config.siteName}.`)}</p>
-          {settings.contact?.address && <p>{settings.contact.address}</p>}
-          {settings.contact?.email && (
-            <p>
-              <a href={`mailto:${settings.contact.email}`}>
-                {settings.contact.email}
-              </a>
-            </p>
-          )}
-          {settings.contact?.phone && <p>{settings.contact.phone}</p>}
+          <p className="footer-desc">{settings.description ?? (config.siteName === "DS Mart" ? t("footer_desc") : `Shop the latest at ${config.siteName}.`)}</p>
+          <div className="footer-contact-list">
+            {address && <p>{address}</p>}
+            {phone && (
+              <p>
+                <a href={`tel:${phone.replace(/[^\d+]/g, "")}`}>{phone}</a>
+              </p>
+            )}
+            {email && (
+              <p>
+                <a href={`mailto:${email}`}>{email}</a>
+              </p>
+            )}
+          </div>
+          <div className="footer-payments" aria-label="Accepted payment methods">
+            <span className="footer-pay-pill">bKash</span>
+            <span className="footer-pay-pill">Bank Transfer</span>
+            <span className="footer-pay-pill">5% Off Prepaid</span>
+          </div>
         </div>
         {settings.footer?.columns.map((column, i) => (
           <nav key={i} aria-label={column.title}>
@@ -141,16 +169,21 @@ export function Footer({ config }: { config: CmsConfig }) {
           <Link href="/cart">{t("footer_bag")}</Link>
         </nav>
         <nav aria-label="Social and legal links">
-          {[
-            ...(settings.socialLinks || []),
-            ...(settings.legalLinks || []),
-          ].map((item, i) =>
+          <h2>Connect &amp; Policies</h2>
+          {socialAndLegal.map((item, i) =>
             safeHref(item.href) ? (
-              <Link key={i} href={safeHref(item.href)!}>
+              <Link
+                key={i}
+                href={safeHref(item.href)!}
+                {...(item.href.startsWith("http")
+                  ? { target: "_blank", rel: "noopener noreferrer" }
+                  : {})}
+              >
                 {item.label}
               </Link>
             ) : null,
           )}
+          <Link href="/policies/returns">Return Policy</Link>
         </nav>
       </div>
       <div className="container footer-bottom">

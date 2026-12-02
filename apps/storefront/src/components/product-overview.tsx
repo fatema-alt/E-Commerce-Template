@@ -2,13 +2,19 @@
 
 import { useEffect, useState } from "react";
 import { repairSimpleCart } from "../lib/cart";
-import type { Product } from "../lib/storefront";
+import type { Product, StoreCommerceMeta } from "../lib/storefront";
 import { getTrackingItemId, trackViewItem } from "../lib/gtm";
 import { ProductGallery } from "./product-gallery";
 import { ProductReviewRating } from "./product-feedback";
 import { ProductPurchase } from "./product-purchase";
 
-export function ProductOverview({ product }: { product: Product }) {
+export function ProductOverview({
+  product,
+  commerceMeta,
+}: {
+  product: Product;
+  commerceMeta?: StoreCommerceMeta;
+}) {
   useEffect(() => {
     const header = document.querySelector<HTMLElement>(".site-header");
     const page = document.querySelector<HTMLElement>("main.pp");
@@ -94,6 +100,7 @@ export function ProductOverview({ product }: { product: Product }) {
           product={product}
           variantId={variantId}
           onVariantChange={setVariant}
+          commerceMeta={commerceMeta}
         />
       </section>
     </div>

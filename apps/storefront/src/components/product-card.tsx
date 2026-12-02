@@ -131,6 +131,8 @@ export function ProductCard({
           variantName: defaultVariant?.name,
           quantity: 1,
           price: defaultVariant?.price ?? product.price,
+          compareAtPrice:
+            defaultVariant?.compareAtPrice ?? product.compareAtPrice ?? null,
           imageUrl: product.imageUrl,
           sku: defaultVariant?.sku || product.sku,
         },

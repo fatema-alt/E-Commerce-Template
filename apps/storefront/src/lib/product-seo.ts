@@ -1,5 +1,5 @@
 import { productDescriptionText } from "@commerce/product-content";
-import type { Product } from "./storefront";
+import type { Product, PublicReviewData } from "./storefront";
 export function publicUrl(value?: string): string | undefined {
   if (!value) return undefined;
   try {
@@ -19,7 +19,10 @@ export function productUrl(product: Product) {
     ? new URL(`/product/${encodeURIComponent(product.slug)}`, origin).href
     : undefined;
 }
-export function productStructuredData(product: Product) {
+export function productStructuredData(
+  product: Product,
+  reviews?: PublicReviewData | null,
+) {
   const url = productUrl(product);
   const choices = product.variants?.length
     ? product.variants
@@ -36,7 +39,10 @@ export function productStructuredData(product: Product) {
     name: product.name,
     ...(url ? { url } : {}),
     sku: product.sku,
-    description: product.shortDescription || productDescriptionText(product.description) || undefined,
+    description:
+      product.shortDescription ||
+      productDescriptionText(product.description) ||
+      undefined,
     image: product.images?.map((image) => image.url),
     ...(product.brand
       ? { brand: { "@type": "Brand", name: product.brand } }
@@ -46,10 +52,39 @@ export function productStructuredData(product: Product) {
       "@type": "Offer",
       priceCurrency: "BDT",
       price: choice.price.toFixed(2),
+      itemCondition: "https://schema.org/NewCondition",
       availability: `https://schema.org/${choice.availableStock > 0 ? "InStock" : "OutOfStock"}`,
-      sku: choice.sku,
+      ...(choice.sku ? { sku: choice.sku } : {}),
       seller: { "@type": "Organization", name: "DS Mart" },
       ...(url ? { url } : {}),
     })),
+    ...(reviews && reviews.summary.total > 0
+      ? {
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue: Number(reviews.summary.averageRating.toFixed(1)),
+            reviewCount: reviews.summary.total,
+            bestRating: 5,
+            worstRating: 1,
+          },
+          ...(reviews.items.length
+            ? {
+                review: reviews.items.map((item) => ({
+                  "@type": "Review",
+                  author: { "@type": "Person", name: item.authorName },
+                  datePublished: item.createdAt,
+                  reviewBody: item.content,
+                  ...(item.title ? { name: item.title } : {}),
+                  reviewRating: {
+                    "@type": "Rating",
+                    ratingValue: item.rating,
+                    bestRating: 5,
+                    worstRating: 1,
+                  },
+                })),
+              }
+            : {}),
+        }
+      : {}),
   };
 }

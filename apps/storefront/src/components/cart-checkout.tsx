@@ -771,6 +771,16 @@ export function CartCheckout({
                       )
                     : undefined;
                   const href = `/product/${encodeURIComponent(line.slug)}`;
+                  const unitPrice = Number(item?.unitPrice ?? line.price);
+                  const unitCompare = item?.compareAtPrice
+                    ? Number(item.compareAtPrice)
+                    : typeof line.compareAtPrice === "number"
+                      ? line.compareAtPrice
+                      : null;
+                  const hasSaleCompare =
+                    unitCompare !== null &&
+                    Number.isFinite(unitCompare) &&
+                    unitCompare > unitPrice;
                   return (
                     <article
                       className="cart-line"
@@ -788,9 +798,14 @@ export function CartCheckout({
                         {line.variantName && (
                           <p className="muted small">{line.variantName}</p>
                         )}
-                        <p className="muted small">
-                          {money(item?.unitPrice ?? line.price)} each
-                          {!item && " · estimated"}
+                        <p className="muted small cart-price-meta">
+                          <span>{formatPrice(unitPrice)} each</span>
+                          {hasSaleCompare && (
+                            <del className="cart-was-price">
+                              was {formatPrice(unitCompare)}
+                            </del>
+                          )}
+                          {!item && <span>· estimated</span>}
                         </p>
                         {error === "Choose an available product variant" && (
                           <Link className="text-button" href={href}>
@@ -827,7 +842,12 @@ export function CartCheckout({
                           </button>
                         </div>
                         <strong className="line-total">
-                          {money(item?.lineTotal ?? line.price * line.quantity)}
+                          <span>{formatPrice(item?.lineTotal ?? line.price * line.quantity)}</span>
+                          {hasSaleCompare && (
+                            <del className="cart-was-price">
+                              was {formatPrice(unitCompare * line.quantity)}
+                            </del>
+                          )}
                           {!item && <small> estimated</small>}
                         </strong>
                         <button
@@ -1163,38 +1183,60 @@ export function CartCheckout({
             <h2>Order Summary</h2>
             {checkout && (
               <div className="checkout-summary-items">
-                {cart.lines.map((line) => (
-                  <article
-                    className="summary-product"
-                    key={`${line.productId}:${line.variantId || ""}`}
-                  >
-                    <ProductThumbnail
-                      src={line.imageUrl}
-                      name={line.name}
-                      href={`/product/${encodeURIComponent(line.slug)}`}
-                    />
-                    <div>
-                      <Link href={`/product/${encodeURIComponent(line.slug)}`}>
-                        {line.name}
-                      </Link>
-                      {line.variantName && (
-                        <small className="muted">{line.variantName}</small>
-                      )}
-                      <small className="muted">Quantity {line.quantity}</small>
-                      <strong>
-                        {validQuote
-                          ? money(
-                              quote.items.find(
-                                (item) =>
-                                  item.productId === line.productId &&
-                                  item.variantId === line.variantId,
-                              )?.lineTotal ?? line.price * line.quantity,
-                            )
-                          : "Awaiting price verification"}
-                      </strong>
-                    </div>
-                  </article>
-                ))}
+                {cart.lines.map((line) => {
+                  const quoteItem = validQuote
+                    ? quote.items.find(
+                        (item) =>
+                          item.productId === line.productId &&
+                          item.variantId === line.variantId,
+                      )
+                    : undefined;
+                  const unitPrice = Number(quoteItem?.unitPrice ?? line.price);
+                  const unitCompare = quoteItem?.compareAtPrice
+                    ? Number(quoteItem.compareAtPrice)
+                    : typeof line.compareAtPrice === "number"
+                      ? line.compareAtPrice
+                      : null;
+                  const hasSaleCompare =
+                    unitCompare !== null &&
+                    Number.isFinite(unitCompare) &&
+                    unitCompare > unitPrice;
+                  return (
+                    <article
+                      className="summary-product"
+                      key={`${line.productId}:${line.variantId || ""}`}
+                    >
+                      <ProductThumbnail
+                        src={line.imageUrl}
+                        name={line.name}
+                        href={`/product/${encodeURIComponent(line.slug)}`}
+                      />
+                      <div>
+                        <Link href={`/product/${encodeURIComponent(line.slug)}`}>
+                          {line.name}
+                        </Link>
+                        {line.variantName && (
+                          <small className="muted">{line.variantName}</small>
+                        )}
+                        <small className="muted">Quantity {line.quantity}</small>
+                        <strong className="summary-product-price">
+                          {validQuote ? (
+                            <>
+                              <span>{formatPrice(quoteItem?.lineTotal ?? line.price * line.quantity)}</span>
+                              {hasSaleCompare && (
+                                <del className="cart-was-price">
+                                  was {formatPrice(unitCompare * line.quantity)}
+                                </del>
+                              )}
+                            </>
+                          ) : (
+                            "Awaiting price verification"
+                          )}
+                        </strong>
+                      </div>
+                    </article>
+                  );
+                })}
               </div>
             )}
             {validQuote ? (

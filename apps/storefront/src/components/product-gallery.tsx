@@ -55,13 +55,21 @@ export function ProductGallery({
     return () => window.removeEventListener("keydown", handleDialogKeyDown);
   }, [move]);
 
-  // Keep active thumbnail in view smoothly
+  // Keep active thumbnail horizontally visible without scrolling the page viewport
   useEffect(() => {
-    thumbnailRefs.current[selected]?.scrollIntoView({
-      behavior: "smooth",
-      block: "nearest",
-      inline: "nearest",
-    });
+    const thumb = thumbnailRefs.current[selected];
+    const strip = thumb?.parentElement;
+    if (!thumb || !strip) return;
+    const stripLeft = strip.scrollLeft;
+    const stripWidth = strip.clientWidth;
+    const thumbLeft = thumb.offsetLeft;
+    const thumbRight = thumbLeft + thumb.offsetWidth;
+    if (thumbLeft < stripLeft || thumbRight > stripLeft + stripWidth) {
+      strip.scrollTo({
+        left: Math.max(0, thumbLeft - stripWidth / 2 + thumb.offsetWidth / 2),
+        behavior: "smooth",
+      });
+    }
   }, [selected]);
 
   // Handle Desktop Mouse Zoom Movement
@@ -93,46 +101,31 @@ export function ProductGallery({
   };
 
   return (
-    <div className="pdp-gallery w-full flex flex-col gap-4" onKeyDown={keys}>
+    <div className="pdp-gallery w-full flex flex-col gap-3.5" onKeyDown={keys}>
       {/* 1. Main Display Image Container with Interactive Hover Zoom */}
       <div
         ref={mainContainerRef}
-        className="product-image-wrap gallery-main relative w-full aspect-square rounded-2xl border border-[var(--c-line)] bg-slate-50 dark:bg-slate-900/60 overflow-hidden select-none"
+        className="product-image-wrap gallery-main relative w-full aspect-[4/5] rounded-2xl border border-[var(--c-line)] bg-[var(--glass-solid)] overflow-hidden select-none"
         onMouseEnter={() => setIsZooming(true)}
         onMouseLeave={() => setIsZooming(false)}
         onMouseMove={handleMouseMove}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
-        {/* Adaptive Background Layer for consistent aesthetics across all aspect ratios */}
-        {hasImage && (
-          <div
-            className="pdp-gallery-bg absolute inset-0 overflow-hidden pointer-events-none select-none z-0"
-            aria-hidden="true"
-          >
-            <div
-              className="pdp-gallery-bg-blur w-full h-full bg-center bg-cover transform scale-115 blur-xl opacity-28 dark:opacity-38 transition-all duration-300"
-              style={{
-                backgroundImage: `url("${active.url.replace(/"/g, '\\"')}")`,
-              }}
-            />
-          </div>
-        )}
-
-        {/* Main Product Image Stage - original product image above background layer */}
+        {/* Main Product Image Stage - full-bleed framing without wasted gray padding */}
         {hasImage ? (
-          <div className="pdp-image-stage absolute inset-0 z-10 overflow-hidden flex items-center justify-center p-4 sm:p-6 pointer-events-none">
+          <div className="pdp-image-stage absolute inset-0 z-10 overflow-hidden flex items-center justify-center p-0 pointer-events-none">
             <img
-              className="product-image w-auto h-auto max-w-full max-h-full object-contain object-center transition-transform duration-150 ease-out drop-shadow-sm pointer-events-auto"
+              className="product-image w-full h-full object-contain object-center transition-transform duration-150 ease-out pointer-events-auto"
               src={active.url}
               alt={active.altText || `${name}, image ${selected + 1}`}
               width={900}
-              height={900}
+              height={1125}
               fetchPriority="high"
               decoding="sync"
               style={{
                 transformOrigin: `${zoomPos.x}% ${zoomPos.y}%`,
-                transform: isZooming ? "scale(2.1)" : "scale(1)",
+                transform: isZooming ? "scale(2)" : "scale(1)",
               }}
               onError={() => setFailed((current) => [...current, active.url])}
             />
@@ -142,43 +135,43 @@ export function ProductGallery({
             <span className="text-4xl mb-2" aria-hidden="true">
               📷
             </span>
-            <span className="font-semibold text-sm">Image unavailable</span>
-            <small className="text-xs text-[var(--c-muted)] mt-1">{name}</small>
+            <span className="font-semibold text-base text-[var(--c-ink)]">Image unavailable</span>
+            <small className="text-sm text-[var(--c-muted)] mt-1">{name}</small>
           </div>
         )}
 
-        {/* Interactive Click-to-Enlarge Trigger Button Overlay */}
+        {/* Interactive Click-to-Enlarge Trigger Overlay with subtle Magnifier Icon */}
         {hasImage && (
           <button
             type="button"
             className="pdp-zoom-trigger absolute inset-0 w-full h-full p-0 m-0 border-0 bg-transparent block cursor-zoom-in group text-left z-20"
             aria-label={`Enlarge image ${selected + 1} of ${name}`}
+            title="Click to enlarge"
             onClick={() => dialog.current?.showModal()}
           >
-            {/* Visual Hover Zoom Badge / Hint */}
-            <span className="pdp-zoom-hint absolute bottom-3.5 right-3.5 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/70 backdrop-blur-md text-white text-[11px] font-semibold tracking-wide pointer-events-none opacity-85 group-hover:opacity-100 transition-opacity">
+            <span
+              className="pdp-zoom-icon absolute bottom-3.5 right-3.5 z-20 w-10 h-10 rounded-full bg-black/70 backdrop-blur-md text-white flex items-center justify-center shadow-md opacity-85 group-hover:opacity-100 group-hover:scale-105 transition-all pointer-events-none"
+              aria-hidden="true"
+            >
               <svg
-                width="13"
-                height="13"
+                width="18"
+                height="18"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="2.5"
+                strokeWidth="2.2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                aria-hidden="true"
               >
-                <circle cx="11" cy="11" r="8" />
+                <circle cx="11" cy="11" r="7" />
                 <line x1="21" y1="21" x2="16.65" y2="16.65" />
                 <line x1="11" y1="8" x2="11" y2="14" />
                 <line x1="8" y1="11" x2="14" y2="11" />
               </svg>
-              Click to enlarge
             </span>
 
-            {/* Mobile swipe hint pill */}
             {images.length > 1 && (
-              <span className="lg:hidden absolute top-3 left-3 z-20 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-white text-[10px] font-medium pointer-events-none">
+              <span className="pdp-gallery-count pointer-events-none">
                 {selected + 1} / {images.length}
               </span>
             )}
@@ -242,7 +235,7 @@ export function ProductGallery({
       {/* 2. Interactive Thumbnails Strip */}
       {images.length > 1 && (
         <div
-          className="gallery-thumbnails flex items-center gap-2.5 overflow-x-auto pb-1.5 pt-0.5 scrollbar-thin scroll-smooth"
+          className="gallery-thumbnails flex items-center gap-3 overflow-x-auto pb-1.5 pt-0.5 scrollbar-thin scroll-smooth"
           role="region"
           aria-label="Product thumbnails"
         >
@@ -260,55 +253,36 @@ export function ProductGallery({
                 onClick={() => setSelected(i)}
                 aria-label={`View image ${i + 1}`}
                 aria-pressed={isSelected}
-                className={`w-16 h-16 sm:w-[72px] sm:h-[72px] aspect-square rounded-xl overflow-hidden shrink-0 border-2 transition-all p-1 bg-slate-50 dark:bg-slate-900/50 cursor-pointer relative ${
+                className={`w-20 h-24 sm:w-24 sm:h-28 aspect-[4/5] rounded-xl overflow-hidden shrink-0 border-2 transition-all p-0 bg-[var(--glass-solid)] cursor-pointer relative ${
                   isSelected
-                    ? "border-slate-900 dark:border-lime-400 ring-2 ring-lime-400/40 shadow-sm opacity-100"
-                    : "border-transparent opacity-70 hover:opacity-100 hover:border-slate-300 dark:hover:border-slate-700"
+                    ? "border-[var(--c-ink)] ring-2 ring-[var(--lime)] shadow-sm opacity-100"
+                    : "border-[var(--c-line)] opacity-75 hover:opacity-100 hover:border-[var(--c-ink)]"
                 }`}
               >
                 {isFailed ? (
-                  <span className="pdp-thumbnail-fallback w-full h-full flex items-center justify-center text-xs text-slate-400">
+                  <span className="pdp-thumbnail-fallback w-full h-full flex items-center justify-center text-sm text-[var(--c-muted)]">
                     📷
                   </span>
                 ) : (
-                  <div className="relative w-full h-full overflow-hidden rounded-lg flex items-center justify-center">
-                    {/* Thumbnail subtle adaptive background */}
-                    <div
-                      className="absolute inset-0 bg-cover bg-center filter blur-xs scale-125 opacity-25 dark:opacity-35 pointer-events-none"
-                      style={{
-                        backgroundImage: `url("${image.url.replace(/"/g, '\\"')}")`,
-                      }}
-                      aria-hidden="true"
-                    />
-                    <img
-                      src={image.url}
-                      alt=""
-                      width={72}
-                      height={72}
-                      className="relative z-10 max-w-full max-h-full object-contain"
-                      loading="lazy"
-                      onError={() =>
-                        setFailed((current) =>
-                          current.includes(image.url) ? current : [...current, image.url],
-                        )
-                      }
-                    />
-                  </div>
+                  <img
+                    src={image.url}
+                    alt=""
+                    width={96}
+                    height={120}
+                    className="w-full h-full object-cover object-center"
+                    loading="lazy"
+                    onError={() =>
+                      setFailed((current) =>
+                        current.includes(image.url) ? current : [...current, image.url],
+                      )
+                    }
+                  />
                 )}
               </button>
             );
           })}
         </div>
       )}
-
-      {/* Caption for assistive technology */}
-      <p className="pdp-gallery-caption text-xs text-[var(--c-muted)] text-center sm:text-left mt-0.5">
-        {images.length > 1
-          ? "Hover to zoom on desktop, swipe on mobile, or click to enlarge."
-          : hasImage
-            ? "Hover to zoom or click to enlarge in full view."
-            : "Product photos are currently unavailable."}
-      </p>
 
       {/* 3. Click-to-Enlarge Modal / Lightbox Dialog */}
       <dialog

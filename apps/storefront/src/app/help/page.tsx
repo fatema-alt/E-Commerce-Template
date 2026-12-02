@@ -43,12 +43,12 @@ export default function Page() {
           </p>
         </details>
         <details>
-          <summary>Where can I check delivery information?</summary>
-          <p>Review delivery charges at checkout. Contact our team with your location for delivery questions.</p>
+          <summary>What are the delivery charges and timelines?</summary>
+          <p>Inside Dhaka delivery is ৳80 (1–2 business days) and outside Dhaka delivery is ৳150 (3–5 business days). Final shipping and any free delivery threshold are confirmed at checkout.</p>
         </details>
         <details>
-          <summary>Who do I contact about a return?</summary>
-          <p>Questions about returns? <Link href="/contact">Contact our team.</Link></p>
+          <summary>What is your return and exchange policy?</summary>
+          <p>Items are eligible for a 7-day return or size exchange if unworn, unwashed, and in original packaging with tags attached. <Link href="/contact">Contact our support team</Link> with your order number to start a return or exchange.</p>
         </details>
         <details>
           <summary>How do I get account or order help?</summary>

@@ -4,11 +4,58 @@ import Link from "next/link";
 import { Children, cloneElement, isValidElement, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCart } from "../lib/cart";
-import type { Product } from "../lib/storefront";
+import type { Product, StoreCommerceMeta } from "../lib/storefront";
 import { money } from "../lib/shop-client";
 import { getTrackingItemId, trackAddToCart } from "../lib/gtm";
 import { WishlistButton } from "./shopping-actions";
 import { useLanguage } from "../lib/i18n";
+
+const SIZE_ORDER: Record<string, number> = {
+  xxs: 1,
+  "2xs": 1,
+  xs: 2,
+  s: 3,
+  small: 3,
+  m: 4,
+  medium: 4,
+  l: 5,
+  large: 5,
+  xl: 6,
+  xxl: 7,
+  "2xl": 7,
+  "3xl": 8,
+  xxxl: 8,
+  "4xl": 9,
+};
+
+function variantSortRank(name: string, attributes?: Record<string, string>): number | null {
+  const candidate = (attributes?.size || attributes?.Size || name).trim().toLowerCase();
+  if (candidate in SIZE_ORDER) return SIZE_ORDER[candidate];
+  const trailing = candidate.split(/[/\s-]+/).pop() || candidate;
+  if (trailing in SIZE_ORDER) return SIZE_ORDER[trailing];
+  const numeric = Number(candidate);
+  if (Number.isFinite(numeric) && numeric > 0) return 100 + numeric;
+  return null;
+}
+
+function sortVariants<T extends NonNullable<Product["variants"]>[number]>(list: T[]): T[] {
+  return [...list].sort((a, b) => {
+    const rankA = variantSortRank(a.name, a.attributes);
+    const rankB = variantSortRank(b.name, b.attributes);
+    if (rankA !== null && rankB !== null && rankA !== rankB) return rankA - rankB;
+    if (rankA !== null && rankB === null) return -1;
+    if (rankA === null && rankB !== null) return 1;
+    return 0;
+  });
+}
+
+const APPAREL_SIZE_CHART = [
+  { size: "S", chestIn: "38", lengthIn: "27", shoulderIn: "16.5", chestCm: "96.5" },
+  { size: "M", chestIn: "40", lengthIn: "28", shoulderIn: "17.5", chestCm: "101.5" },
+  { size: "L", chestIn: "42", lengthIn: "29", shoulderIn: "18.5", chestCm: "106.5" },
+  { size: "XL", chestIn: "44", lengthIn: "30", shoulderIn: "19.5", chestCm: "112" },
+  { size: "XXL", chestIn: "46", lengthIn: "31", shoulderIn: "20.5", chestCm: "117" },
+];
 
 export function ProductPurchase({
   product,
@@ -16,17 +63,23 @@ export function ProductPurchase({
   onVariantChange,
   view = "full",
   instanceId,
+  commerceMeta,
 }: {
   product: Product;
   variantId: string;
   onVariantChange: (id: string) => void;
   view?: "full" | "price" | "stock" | "variants" | "cart";
   instanceId?: string;
+  commerceMeta?: StoreCommerceMeta;
 }) {
   const cart = useCart();
   const router = useRouter();
   const { t, formatPrice, formatNumber, isBn } = useLanguage();
-  const variants = product.variants || [];
+  const variants = sortVariants(product.variants || []);
+  const hasVaryingPrices = new Set(variants.map((v) => v.price)).size > 1;
+  const hasApparelSizes = variants.some((v) => variantSortRank(v.name, v.attributes) !== null) ||
+    /polo|shirt|tee|t-shirt|hoodie|jacket|pant|jean|fashion/i.test(`${product.name} ${product.category?.name ?? ""}`);
+  const sizeGuideRef = useRef<HTMLDialogElement>(null);
   const [quantity, setQuantity] = useState("1");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -201,6 +254,7 @@ export function ProductPurchase({
             )?.url || product.imageUrl,
           quantity: count,
           price,
+          compareAtPrice: compare && compare > price ? compare : null,
           sku: variant?.sku || product.sku,
         },
         available,
@@ -256,6 +310,29 @@ export function ProductPurchase({
     }
   }
 
+  const insideDhaka = commerceMeta?.shippingRates.insideDhaka ?? 80;
+  const outsideDhaka = commerceMeta?.shippingRates.outsideDhaka ?? 150;
+  const freeAbove = commerceMeta?.shippingRates.freeAbove ?? 0;
+  const codAvailable = commerceMeta?.codEnabled ?? false;
+  const prepaidDiscount =
+    commerceMeta?.fullEnabled && (commerceMeta?.discountValue ?? 0) > 0
+      ? commerceMeta.discountValue
+      : 0;
+  const methodNames = commerceMeta?.methods.map((m) => m.name).filter(Boolean) ?? [];
+  const paymentSummary = codAvailable
+    ? `Cash on Delivery, ${methodNames.length ? methodNames.join(", ") : "bKash & Bank Transfer"}${prepaidDiscount ? ` (${prepaidDiscount}% off prepaid)` : ""}.`
+    : `${methodNames.length ? methodNames.join(" & ") : "bKash & Bank Transfer"}${prepaidDiscount ? ` (${prepaidDiscount}% off full online pay)` : ""}${commerceMeta?.partialEnabled !== false ? ", or pay delivery fee upfront & rest on delivery" : ""}.`;
+  const deliverySummary =
+    freeAbove > 0
+      ? `Inside Dhaka ৳${insideDhaka} (1–2 days) · Outside Dhaka ৳${outsideDhaka} (3–5 days) · Free over ৳${freeAbove.toLocaleString("en-BD")}.`
+      : `Inside Dhaka ৳${insideDhaka} (1–2 days) · Outside Dhaka ৳${outsideDhaka} (3–5 days).`;
+
+  const nonRedundantAttributes = variant?.attributes
+    ? Object.entries(variant.attributes).filter(
+        ([, val]) => val.trim().toLowerCase() !== variant.name.trim().toLowerCase(),
+      )
+    : [];
+
   const content = (
     <div className="purchase-actions flex flex-col gap-5">
       {/* 1. Price Section with Clear Discount Hierarchy */}
@@ -267,7 +344,7 @@ export function ProductPurchase({
           </span>
 
           {compare && compare > price && (
-            <del className="text-sm sm:text-base text-[var(--c-muted)] font-normal line-through">
+            <del className="text-base text-[var(--c-muted)] font-medium line-through">
               {formatPrice(compare)}
             </del>
           )}
@@ -280,24 +357,24 @@ export function ProductPurchase({
         </div>
 
         {saving > 0 && (
-          <p className="pdp-savings text-xs font-semibold text-emerald-600 dark:text-emerald-400 m-0">
+          <p className="pdp-savings text-sm font-semibold text-emerald-700 dark:text-emerald-400 m-0">
             {isBn ? `${t("pdp_save")} ${formatPrice(saving)} (${t("pdp_per_item")})` : `You save ${formatPrice(saving)} per item`}
           </p>
         )}
 
-        <p className="pdp-price-note text-[11px] text-[var(--c-muted)] m-0">
-          Review delivery charges, applicable tax and available payment methods at checkout.
+        <p className="pdp-price-note text-sm text-[var(--c-ink-2)] m-0">
+          {deliverySummary}
         </p>
       </div>
 
       {/* 2. Stock Availability Indicator */}
       <div
-        className={`pdp-availability inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold tracking-wide w-fit ${
+        className={`pdp-availability inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-sm font-semibold tracking-wide w-fit ${
           totalStock < 1 || (!needsVariant && available < 1)
-            ? "unavailable bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20"
+            ? "unavailable bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/25"
             : available <= 5 && !needsVariant
-              ? "bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20"
-              : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20"
+              ? "bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/25"
+              : "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/25"
         }`}
         role="status"
         data-purchase-part="stock"
@@ -315,7 +392,7 @@ export function ProductPurchase({
         {totalStock < 1
           ? t("pdp_out_of_stock")
           : needsVariant
-            ? (isBn ? "উপলব্ধতা যাচাই করতে ভ্যারিয়েন্ট নির্বাচন করুন" : "Choose an option to check availability")
+            ? (isBn ? "উপলব্ধতা যাচাই করতে ভ্যারিয়েন্ট নির্বাচন করুন" : "Choose a size or option")
             : available < 1
               ? (isBn ? "এই ভ্যারিয়েন্টটির স্টক শেষ" : "This option is out of stock")
               : available <= 5
@@ -325,12 +402,24 @@ export function ProductPurchase({
 
       {/* 3. Product Variants Selection Chips */}
       {variants.length > 0 && (
-        <fieldset data-purchase-part="variants" className="pdp-variants border-0 p-0 m-0 space-y-2.5">
-          <legend className="text-xs font-bold text-[var(--c-ink)] uppercase tracking-wider mb-1">
-            Choose an option{variant && <span className="font-normal normal-case text-[var(--c-muted)] ml-1">: {variant.name}</span>}
-          </legend>
+        <fieldset data-purchase-part="variants" className="pdp-variants pdp-variants-clean border-0 p-0 m-0 space-y-2.5">
+          <div className="pdp-variants-header flex items-center justify-between gap-3 w-full">
+            <legend className="pdp-variants-legend border-0 p-0 m-0 text-sm font-bold text-[var(--c-ink)] tracking-wide">
+              {hasApparelSizes ? "Select size" : "Choose an option"}
+              {variant ? `: ${variant.name}` : ""}
+            </legend>
+            {hasApparelSizes && (
+              <button
+                type="button"
+                className="text-sm font-semibold text-[var(--c-ink)] underline underline-offset-4 hover:opacity-80 cursor-pointer bg-transparent border-0 p-0"
+                onClick={() => sizeGuideRef.current?.showModal()}
+              >
+                Size guide
+              </button>
+            )}
+          </div>
 
-          <div className="pdp-option-grid flex flex-wrap gap-2">
+          <div className="pdp-option-grid flex flex-wrap gap-2.5">
             {variants.map((v) => {
               const isSelected = v.id === variantId;
               const isOut = v.availableStock < 1;
@@ -339,38 +428,41 @@ export function ProductPurchase({
                 <button
                   key={v.id}
                   type="button"
-                  className={`pdp-option group px-3.5 py-2 rounded-xl border text-left transition-all ${
+                  aria-label={isOut ? `${v.name} — Out of stock` : v.name}
+                  className={`pdp-option group min-w-[56px] px-4 py-2.5 rounded-xl border text-center flex flex-col items-center justify-center transition-all ${
                     isSelected
-                      ? "border-slate-900 dark:border-lime-400 bg-slate-900 text-white dark:bg-lime-400 dark:text-slate-900 font-bold shadow-xs ring-2 ring-lime-400/30"
+                      ? "border-[var(--c-ink)] bg-[var(--c-ink)] text-[var(--bg-c)] font-bold shadow-xs ring-2 ring-[var(--lime)]"
                       : isOut
-                        ? "border-[var(--c-line)] opacity-40 bg-[var(--glass)] cursor-not-allowed line-through"
-                        : "border-[var(--c-line)] bg-[var(--glass-solid)] text-[var(--c-ink)] hover:border-slate-400"
+                        ? "border-[var(--c-line)] opacity-45 bg-slate-200/70 dark:bg-white/5 text-[var(--c-muted)] cursor-not-allowed line-through"
+                        : "border-[var(--c-line)] bg-[var(--glass-solid)] text-[var(--c-ink)] hover:border-[var(--c-ink)]"
                   }`}
                   aria-pressed={isSelected}
                   disabled={isOut}
                   onClick={() => chooseVariant(v.id)}
                 >
-                  <strong className="text-xs block leading-tight">{v.name}</strong>
-                  <small className={`text-[10px] block mt-0.5 ${isSelected ? "opacity-90" : "text-[var(--c-muted)]"}`}>
-                    {!isOut ? formatPrice(v.price) : t("card_out_of_stock")}
-                  </small>
+                  <strong className="text-sm block leading-tight">{v.name}</strong>
+                  {hasVaryingPrices && !isOut && (
+                    <small className={`text-xs block mt-0.5 whitespace-nowrap ${isSelected ? "opacity-90" : "text-[var(--c-muted)]"}`}>
+                      {formatPrice(v.price)}
+                    </small>
+                  )}
                 </button>
               );
             })}
           </div>
 
           {needsVariant && (
-            <p className="muted small text-amber-600 dark:text-amber-400 text-xs mt-1">
+            <p className="muted small text-amber-700 dark:text-amber-300 text-sm mt-1">
               Please select an available option before adding to your cart.
             </p>
           )}
         </fieldset>
       )}
 
-      {/* Variant Attributes facts */}
-      {variant?.attributes && Object.keys(variant.attributes).length > 0 && (
-        <dl data-purchase-part="variants" className="pdp-variant-facts grid grid-cols-2 gap-2 text-xs py-2 border-y border-[var(--c-line)]">
-          {Object.entries(variant.attributes).map(([label, value]) => (
+      {/* Non-redundant secondary variant attributes (e.g. Color when combined with Size) */}
+      {nonRedundantAttributes.length > 0 && (
+        <dl data-purchase-part="variants" className="pdp-variant-facts grid grid-cols-2 gap-2 text-sm py-2 border-y border-[var(--c-line)]">
+          {nonRedundantAttributes.map(([label, value]) => (
             <div key={label} className="flex gap-1.5">
               <dt className="text-[var(--c-muted)] font-medium capitalize">{label}:</dt>
               <dd className="font-semibold text-[var(--c-ink)] m-0">{value}</dd>
@@ -380,7 +472,7 @@ export function ProductPurchase({
       )}
 
       {(variant?.sku || product.sku) && (
-        <p className="pdp-sku text-[11px] font-mono text-[var(--c-muted)] m-0">
+        <p className="pdp-sku text-sm font-mono text-[var(--c-ink-2)] m-0">
           SKU: {variant?.sku || product.sku}
         </p>
       )}
@@ -452,12 +544,12 @@ export function ProductPurchase({
 
         <p
           id={quantityHelpId}
-          className={quantityError ? "pdp-inline-error text-xs text-red-500 m-0" : "text-[11px] text-[var(--c-muted)] m-0"}
+          className={quantityError ? "pdp-inline-error text-sm text-red-600 m-0" : "text-sm text-[var(--c-muted)] m-0"}
         >
           {quantityError ||
             (!needsVariant && available > 0 && limit === 0
               ? "All available stock is already in your cart."
-              : "Stock and prices are checked again at checkout.")}
+              : "Stock and final prices are verified at checkout.")}
         </p>
 
         {/* Primary Action Buttons: Add to Cart & Buy Now */}
@@ -532,8 +624,94 @@ export function ProductPurchase({
       </div>
 
       <div className="pdp-trust-guarantees">
-        {[["Clear pricing", "Review delivery charges and taxes before ordering.", "/checkout"], ["Order tracking", "Follow updates from your account or checkout browser.", "/orders"], ["Returns questions", "Questions about returns? Contact our team.", "/contact"], ["Payment options", "Check available payment methods at checkout.", "/help"]].map(([title, description, href], index) => <Link className="pdp-trust-card" href={href} key={title}><span className="pdp-benefit-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d={index === 0 ? "M4 6h16v14H4zM8 3v6M16 3v6M8 13h8M8 17h5" : index === 1 ? "M3 7h12v10H3zM15 10h4l3 4v3h-7M7 21a2 2 0 1 0 0-4 2 2 0 0 0 0 4M18 21a2 2 0 1 0 0-4 2 2 0 0 0 0 4" : index === 2 ? "M4 4h16v13H8l-4 4zM8 8h8M8 12h5" : "M3 5h18v14H3zM3 10h18M7 15h4"}/></svg></span><div className="trust-content"><strong>{title}</strong><span>{description}</span></div></Link>)}
+        {[
+          [
+            "Dhaka & Nationwide Delivery",
+            deliverySummary,
+            "#delivery-title",
+          ],
+          [
+            codAvailable ? "Flexible Payments & COD" : "Accepted Payment Methods",
+            paymentSummary,
+            "#delivery-title",
+          ],
+          [
+            "7-Day Return & Size Exchange",
+            "Easy 7-day return or size exchange on unworn items with original tags.",
+            "#delivery-title",
+          ],
+          [
+            "Live Order Tracking",
+            "Track dispatch & courier status anytime with your order number.",
+            "/track",
+          ],
+        ].map(([title, description, href], index) => (
+          <Link className="pdp-trust-card" href={href} key={title}>
+            <span className="pdp-benefit-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+                <path d={index === 0 ? "M3 7h12v10H3zM15 10h4l3 4v3h-7M7 21a2 2 0 1 0 0-4 2 2 0 0 0 0 4M18 21a2 2 0 1 0 0-4 2 2 0 0 0 0 4" : index === 1 ? "M3 5h18v14H3zM3 10h18M7 15h4" : index === 2 ? "M4 8h14l-3-3M20 16H6l3 3" : "M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"} />
+              </svg>
+            </span>
+            <div className="trust-content">
+              <strong>{title}</strong>
+              <span>{description}</span>
+            </div>
+          </Link>
+        ))}
       </div>
+
+      {/* Size Guide Modal */}
+      {hasApparelSizes && (
+        <dialog
+          ref={sizeGuideRef}
+          aria-label="Apparel size chart"
+          className="pdp-size-dialog"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) sizeGuideRef.current?.close();
+          }}
+        >
+          <div className="pdp-size-dialog-inner">
+            <div className="pdp-size-dialog-head">
+              <h3>Size Guide &amp; Measurements</h3>
+              <button
+                type="button"
+                aria-label="Close size guide"
+                className="secondary-button"
+                onClick={() => sizeGuideRef.current?.close()}
+              >
+                ✕
+              </button>
+            </div>
+            <p className="pdp-size-note">
+              Standard garment measurements shown in inches (relaxed regular fit). If you prefer a looser fit or fall between two sizes, choose the larger size.
+            </p>
+            <div className="pdp-size-table-wrap">
+              <table className="pdp-size-table">
+                <thead>
+                  <tr>
+                    <th>Size</th>
+                    <th>Chest (in)</th>
+                    <th>Length (in)</th>
+                    <th>Shoulder (in)</th>
+                    <th>Chest (cm)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {APPAREL_SIZE_CHART.map((row) => (
+                    <tr key={row.size}>
+                      <td><strong>{row.size}</strong></td>
+                      <td>{row.chestIn}&quot;</td>
+                      <td>{row.lengthIn}&quot;</td>
+                      <td>{row.shoulderIn}&quot;</td>
+                      <td>{row.chestCm} cm</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </dialog>
+      )}
 
       {/* 7. Mobile Sticky Bottom Purchase Bar (hidden on desktop via CSS) */}
       <div
@@ -541,15 +719,36 @@ export function ProductPurchase({
         className="pdp-mobile-sticky-bar"
       >
         <div className="mobile-price-group">
+          <div className="mobile-price-row">
+            <span className="mobile-price">
+              {formatPrice(price)}
+            </span>
+            {compare && compare > price && (
+              <del className="mobile-compare-price">was {formatPrice(compare)}</del>
+            )}
+          </div>
           <span className="mobile-product-title">
             {product.name}
           </span>
-          <span className="mobile-price">
-            {formatPrice(price)}
-          </span>
         </div>
 
-        <div>
+        <div className="mobile-sticky-controls">
+          {variants.length > 0 && (
+            <select
+              aria-label="Select size"
+              className="mobile-size-select"
+              value={variantId}
+              onChange={(e) => chooseVariant(e.target.value)}
+            >
+              {!variantId && <option value="">Size</option>}
+              {variants.map((v) => (
+                <option key={v.id} value={v.id} disabled={v.availableStock < 1}>
+                  {v.name}
+                  {v.availableStock < 1 ? " (Out)" : ""}
+                </option>
+              ))}
+            </select>
+          )}
           <button
             type="button"
             className="mobile-add-btn"
@@ -557,20 +756,6 @@ export function ProductPurchase({
             onClick={() => add(false)}
           >
             <span>{busy ? t("pdp_adding") : available < 1 ? t("pdp_sold_out") : t("pdp_add_to_cart")}</span>
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
-              <path d="M3 6h18" />
-            </svg>
           </button>
         </div>
       </div>

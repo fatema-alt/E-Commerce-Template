@@ -42,6 +42,7 @@ export type Quote = {
     quantity: number;
     slug: string;
     unitPrice: string;
+    compareAtPrice?: string | null;
     lineTotal: string;
   }[];
   subtotal: string;
@@ -117,6 +118,7 @@ export type Order = {
     product?: { images: { url: string }[] } | null;
     quantity: number;
     unitPrice: string;
+    compareAtPrice?: string | null;
     lineTotal: string;
   }[];
   addresses: {

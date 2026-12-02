@@ -58,7 +58,11 @@ const publicUser = {
 @Injectable()
 export class ShopService {
   async payments() {
-    return this.checkoutPayments.publicConfig();
+    const config = await this.checkoutPayments.publicConfig();
+    return {
+      ...config,
+      shippingRates: getShippingRates(),
+    };
   }
   constructor(
     private readonly db: PrismaService,
@@ -297,6 +301,8 @@ export class ShopService {
         (!product.saleStartsAt || product.saleStartsAt <= now) &&
         (!product.saleEndsAt || product.saleEndsAt > now);
       const unitPrice = (onSale ? sale! : base).toDecimalPlaces(2);
+      const compareAtPrice =
+        onSale && base.greaterThan(unitPrice) ? base.toDecimalPlaces(2) : null;
       const lineTotal = unitPrice.mul(line.quantity).toDecimalPlaces(2);
       subtotal = subtotal.plus(lineTotal);
       items.push({
@@ -306,6 +312,7 @@ export class ShopService {
         slug: product.slug,
         imageUrl: product.images[0]?.url,
         unitPrice: unitPrice.toFixed(2),
+        compareAtPrice: compareAtPrice ? compareAtPrice.toFixed(2) : null,
         lineTotal: lineTotal.toFixed(2),
       });
     }

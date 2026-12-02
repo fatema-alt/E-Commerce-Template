@@ -1,10 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useLanguage } from "../lib/i18n";
 
 export function StoreBenefits() {
   const { t } = useLanguage();
+  const pathname = usePathname();
+  if (pathname?.startsWith("/product/")) return null;
 
   return (
     <div className="container store-benefits" aria-label="Explore your store">

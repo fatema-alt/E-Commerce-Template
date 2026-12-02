@@ -8,6 +8,8 @@ import { notFound, permanentRedirect, unstable_rethrow } from "next/navigation";
 import {
   getProduct,
   getProductPage,
+  getProductReviews,
+  getStoreCommerceMeta,
   type Product,
 } from "../../../lib/storefront";
 import { ProductFeedbackProvider } from "../../../components/product-feedback";
@@ -65,21 +67,42 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 async function RelatedProducts({ product }: { product: Product }) {
-  if (!product.category) return null;
-  const result = await getProductPage({
-    categoryId: product.category.id,
-    pageSize: 6,
-  });
-  const related = result.items
-    .filter((item) => item.id !== product.id)
-    .slice(0, 4);
+  const categoryResult = product.category
+    ? await getProductPage({
+        categoryId: product.category.id,
+        pageSize: 8,
+      })
+    : { items: [] as Product[], total: 0, page: 1 };
+  const sameCategory = categoryResult.items.filter(
+    (item) => item.id !== product.id,
+  );
+  let related = sameCategory.slice(0, 4);
+  if (related.length < 4) {
+    const fallbackResult = await getProductPage({ pageSize: 10 });
+    const seen = new Set([product.id, ...related.map((i) => i.id)]);
+    const extras = fallbackResult.items.filter((item) => !seen.has(item.id));
+    related = [...related, ...extras].slice(0, 4);
+  }
   if (!related.length) return null;
+  const isMixed = sameCategory.length < related.length;
   return (
     <section className="pp-related" aria-labelledby="related-title">
       <div className="pp-related-head">
-        <h2 id="related-title">More from {product.category.name}</h2>
-        <Link href={`/category/${encodeURIComponent(product.category.slug)}`}>
-          View collection
+        <div>
+          <h2 id="related-title">
+            {isMixed || !product.category
+              ? "More from DS Mart — Similar & Popular Picks"
+              : `More from ${product.category.name}`}
+          </h2>
+        </div>
+        <Link
+          href={
+            !isMixed && product.category
+              ? `/category/${encodeURIComponent(product.category.slug)}`
+              : "/shop"
+          }
+        >
+          {!isMixed && product.category ? "View collection" : "Shop all items"}
         </Link>
       </div>
       <div className="pp-rail" role="list" tabIndex={0} aria-label="Related products">
@@ -109,11 +132,12 @@ function Icon({ name, className }: { name: keyof typeof paths; className?: strin
   );
 }
 
-const promises = [
-  { icon: "truck", title: "Delivery at checkout", text: "See charges before you pay." },
-  { icon: "lock", title: "Pay your way", text: "Enabled payment methods show at checkout." },
-  { icon: "chat", title: "Ask before ordering", text: "Our team can answer product questions." },
-  { icon: "pin", title: "Order tracking", text: "Updates in your account or checkout browser." },
+const APPAREL_MEASUREMENTS = [
+  ["S", 'Chest 38" · Length 27"'],
+  ["M", 'Chest 40" · Length 28"'],
+  ["L", 'Chest 42" · Length 29"'],
+  ["XL", 'Chest 44" · Length 30"'],
+  ["XXL", 'Chest 46" · Length 31"'],
 ] as const;
 
 async function Content({ params }: Props) {
@@ -122,20 +146,69 @@ async function Content({ params }: Props) {
   if (!product) notFound();
   if (product.slug !== slug)
     permanentRedirect(`/product/${encodeURIComponent(product.slug)}`);
-  const site = await getSiteContext({ route: 'product', productId: product.id });
-  if (site?.body) return <main id="main" className="cms-page"><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productStructuredData(product)).replace(/</g, '\\u003c') }} /><ProductFeedbackProvider key={product.id}><PublishedVisualRegion site={site} region="body" context={{ route: 'product', productId: product.id }} /></ProductFeedbackProvider></main>;
-  const specifications = [
-    ["Brand", product.brand],
-    ["SKU", product.sku],
-    ["Barcode", product.barcode],
-    ["Category", product.category?.name],
-  ].filter((row): row is [string, string] => Boolean(row[1]));
+  const [site, reviews, commerceMeta] = await Promise.all([
+    getSiteContext({ route: "product", productId: product.id }),
+    getProductReviews(product.id),
+    getStoreCommerceMeta(),
+  ]);
+  const jsonLd = productStructuredData(product, reviews);
+  if (site?.body)
+    return (
+      <main id="main" className="cms-page">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+          }}
+        />
+        <ProductFeedbackProvider key={product.id}>
+          <PublishedVisualRegion
+            site={site}
+            region="body"
+            context={{ route: "product", productId: product.id }}
+          />
+        </ProductFeedbackProvider>
+      </main>
+    );
+
+  const isApparel =
+    /polo|shirt|tee|t-shirt|hoodie|jacket|pant|jean|fashion|apparel|clothing/i.test(
+      `${product.name} ${product.category?.name ?? ""}`,
+    );
+  const plainDesc = productDescriptionText(product.description);
+  const colorMatch = plainDesc.match(/Available Color:\s*([^\n\r.]+)/i)?.[1]?.trim();
+  const styleMatch = plainDesc.match(/Style:\s*([^\n\r]+)/i)?.[1]?.trim();
+
+  const specifications: [string, string][] = [
+    ...(product.brand ? [["Brand", product.brand] as [string, string]] : []),
+    ...(product.barcode ? [["Barcode", product.barcode] as [string, string]] : []),
+    ...(isApparel
+      ? ([
+          ...(colorMatch ? [["Color", colorMatch] as [string, string]] : []),
+          ...(styleMatch ? [["Style", styleMatch] as [string, string]] : []),
+          ["Fit", "Regular fit · Relaxed everyday cut"],
+          ["Fabric & Feel", "Breathable cotton knit · Soft hand-feel"],
+          ["Care", "Machine wash cold · Do not bleach · Warm iron"],
+          ["Model & Fit Note", "True to standard BD/Asia apparel sizing"],
+        ] as [string, string][])
+      : []),
+  ];
+
+  const insideDhaka = commerceMeta.shippingRates.insideDhaka;
+  const outsideDhaka = commerceMeta.shippingRates.outsideDhaka;
+  const freeAbove = commerceMeta.shippingRates.freeAbove;
+  const methodNames = commerceMeta.methods.map((m) => m.name).filter(Boolean);
+  const paymentList = [
+    ...(commerceMeta.codEnabled ? ["Cash on Delivery"] : []),
+    ...(methodNames.length ? methodNames : ["bKash", "Dutch-Bangla Bank Transfer"]),
+  ];
+
   return (
     <main id="main" className="container main-content pdp-page pp">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(productStructuredData(product)).replace(/</g, "\\u003c"),
+          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
         }}
       />
       <nav className="pp-crumbs" aria-label="Breadcrumb">
@@ -154,42 +227,55 @@ async function Content({ params }: Props) {
       </nav>
 
       <ProductFeedbackProvider key={product.id}>
-        <ProductOverview key={product.id} product={product} />
-
-        <ul className="pp-promises" aria-label="Shopping at DS Mart">
-          {promises.map((p) => (
-            <li className="pp-promise" key={p.title}>
-              <Icon name={p.icon} />
-              <div><b>{p.title}</b><span>{p.text}</span></div>
-            </li>
-          ))}
-        </ul>
+        <ProductOverview
+          key={product.id}
+          product={product}
+          commerceMeta={commerceMeta}
+        />
 
         <nav className="pp-jump" aria-label="Product sections">
           <a href="#product-details">About</a>
-          {specifications.length > 0 && <a href="#product-specs">Specs</a>}
-          <a href="#delivery-title">Delivery & support</a>
+          {specifications.length > 0 && <a href="#product-specs">Specs &amp; sizing</a>}
+          <a href="#delivery-title">Delivery &amp; returns</a>
           <a href="#customer-reviews">Reviews</a>
         </nav>
 
         <div className="pp-layout">
-          <section id="product-details" className="pp-about" aria-labelledby="details-title">
-            <h2 id="details-title">About this product</h2>
-            <ProductRichTextRenderer
-              content={
-                product.description ||
-                product.shortDescription ||
-                "Have a question about this product? Contact our team before ordering."
-              }
-            />
-          </section>
+          <div className="pp-main-col">
+            <section id="product-details" className="pp-about" aria-labelledby="details-title">
+              <h2 id="details-title">About this product</h2>
+              <ProductRichTextRenderer
+                content={
+                  product.description ||
+                  product.shortDescription ||
+                  "Have a question about this product? Contact our team before ordering."
+                }
+              />
+            </section>
+
+            {isApparel && (
+              <section id="product-measurements" className="pp-about pp-care-panel" aria-labelledby="measurements-title">
+                <h2 id="measurements-title">Size &amp; garment measurements</h2>
+                <p className="pp-subcopy">
+                  Regular fit tailored for comfortable everyday wear. Measurements below are garment chest circumference and front length in inches.
+                </p>
+                <div className="pp-measure-grid">
+                  {APPAREL_MEASUREMENTS.map(([sz, dims]) => (
+                    <div key={sz} className="pp-measure-cell">
+                      <strong>Size {sz}</strong>
+                      <span>{dims}</span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+          </div>
 
           <aside className="pp-side">
             {specifications.length > 0 && (
               <section id="product-specs" className="pp-ticket" aria-labelledby="specs-title">
                 <div className="pp-ticket-head">
-                  <h2 id="specs-title">Product facts</h2>
-                  <span>{product.name.slice(0, 22)}{product.name.length > 22 ? "…" : ""}</span>
+                  <h2 id="specs-title">Specifications</h2>
                 </div>
                 <dl>
                   {specifications.map(([label, value]) => (
@@ -203,24 +289,53 @@ async function Content({ params }: Props) {
             )}
 
             <section className="pp-help" aria-labelledby="delivery-title">
-              <h2 id="delivery-title">Delivery & support</h2>
+              <h2 id="delivery-title">Delivery, payment &amp; returns</h2>
               <details name="pp-help" open>
                 <summary>
-                  <Icon name="truck" />Delivery and payment
+                  <Icon name="truck" />Delivery time &amp; charges
                   <Icon name="chev" className="pp-chev" />
                 </summary>
                 <div className="pp-body">
-                  <p>Review delivery charges and enabled payment methods at checkout before placing your order.</p>
+                  <p>
+                    <strong>Inside Dhaka:</strong> ৳{insideDhaka} (1–2 business days)
+                    <br />
+                    <strong>Outside Dhaka:</strong> ৳{outsideDhaka} (3–5 business days)
+                    {freeAbove > 0 && (
+                      <>
+                        <br />
+                        <strong>Free Delivery:</strong> Orders of ৳{freeAbove.toLocaleString("en-BD")} or more
+                      </>
+                    )}
+                  </p>
+                </div>
+              </details>
+              <details name="pp-help" open>
+                <summary>
+                  <Icon name="lock" />Payment methods
+                  <Icon name="chev" className="pp-chev" />
+                </summary>
+                <div className="pp-body">
+                  <p>
+                    Accepted at checkout: <strong>{paymentList.join(", ")}</strong>.
+                    {commerceMeta.fullEnabled && commerceMeta.discountValue > 0 && (
+                      <> Save <strong>{commerceMeta.discountValue}%</strong> automatically when paying the full amount online.</>
+                    )}
+                    {!commerceMeta.codEnabled && commerceMeta.partialEnabled && (
+                      <> You can also pay only the delivery charge in advance and settle the remaining balance on delivery.</>
+                    )}
+                  </p>
                 </div>
               </details>
               <details name="pp-help">
                 <summary>
-                  <Icon name="swap" />Returns and questions
+                  <Icon name="swap" />Returns &amp; size exchanges
                   <Icon name="chev" className="pp-chev" />
                 </summary>
                 <div className="pp-body">
-                  <p>Questions about returns? Contact our team.</p>
-                  <Link href="/contact">Contact DS Mart support</Link>
+                  <p>
+                    Eligible for a <strong>7-day return or size exchange</strong> from delivery date for unworn items with original tags and packaging.
+                  </p>
+                  <Link href="/contact">Request a return or exchange</Link>
                 </div>
               </details>
               <details name="pp-help">
@@ -229,11 +344,11 @@ async function Content({ params }: Props) {
                   <Icon name="chev" className="pp-chev" />
                 </summary>
                 <div className="pp-body">
-                  <p>View order updates from your account or the same browser used for guest checkout.</p>
-                  <Link href="/orders">Track order status</Link>
+                  <p>Track dispatch and courier status anytime using your order ID.</p>
+                  <Link href="/track">Track order status</Link>
                 </div>
               </details>
-              <Link className="pp-help-foot" href="/help">More shopping help and FAQs</Link>
+              <Link className="pp-help-foot" href="/help">More shopping help &amp; FAQs</Link>
             </section>
           </aside>
         </div>

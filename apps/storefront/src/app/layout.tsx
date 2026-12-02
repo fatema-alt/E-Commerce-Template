@@ -71,7 +71,7 @@ async function StoreFrame({ children, siteHeader, siteFooter }: { children: Reac
   const vars = {
     "--cms-ink": config.theme.foreground,
     "--cms-ink-2": t.text || config.theme.foreground,
-    "--cms-muted": t.muted || "#60738A",
+    "--cms-muted": "#4a554e",
     "--lime": config.theme.primary,
     "--cms-lime-ink": contrastingInk(config.theme.primary),
     "--cms-bg-a": t.accent || config.theme.background,
@@ -103,12 +103,12 @@ async function StoreFrame({ children, siteHeader, siteFooter }: { children: Reac
         Skip to content
       </a>
       {unavailable ? <Header config={config} /> : siteHeader ?? <Header config={config} />}
-      <CartDrawer />
       <StoreAnalytics tracking={trackingConfig} />
       {unavailable ? <main id="main" className="container main-content"><div className="shop-panel store-unavailable"><p className="eyebrow">{config.siteName}</p><h1>We’ll be right back.</h1><p>Our store is temporarily unavailable. Please try again shortly.</p><Link className="primary-button" href="/">Try again</Link><Link className="secondary-button" href="/help">Shopping help</Link></div></main> : children}
       <StoreBenefits />
       {unavailable ? <Footer config={config} /> : siteFooter ?? <Footer config={config} />}
       <FloatingContact initial={config.settings} />
+      <CartDrawer />
     </div>
   );
 }

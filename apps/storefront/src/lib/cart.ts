@@ -10,6 +10,7 @@ export type CartLine = {
   variantName?: string;
   quantity: number;
   price: number;
+  compareAtPrice?: number | null;
   imageUrl?: string | null;
   sku?: string;
 };
@@ -44,7 +45,12 @@ function parse(raw: string): CartLine[] {
           row.quantity <= 10000 &&
           typeof row.price === "number" &&
           Number.isFinite(row.price) &&
-          row.price >= 0,
+          row.price >= 0 &&
+          (row.compareAtPrice === undefined ||
+            row.compareAtPrice === null ||
+            (typeof row.compareAtPrice === "number" &&
+              Number.isFinite(row.compareAtPrice) &&
+              row.compareAtPrice >= 0)),
       );
   } catch {
     return [];

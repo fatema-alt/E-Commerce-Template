@@ -97,9 +97,14 @@ export function AnnouncementRibbon({
           ],
         }
       : undefined);
-  // Older published fade/slide settings must also use the continuous ribbon.
   const ribbon: RibbonSettings | undefined = configuredRibbon
-    ? { ...configuredRibbon, animation: "marquee" }
+    ? {
+        ...configuredRibbon,
+        animation:
+          configuredRibbon.animation === "marquee"
+            ? "fade"
+            : configuredRibbon.animation,
+      }
     : undefined;
   const mobile = useMedia("(max-width: 767px)");
   const reduced = useMedia("(prefers-reduced-motion: reduce)");
