@@ -27,6 +27,7 @@ import {
 } from "@/components/catalog/catalog-ui";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Pencil, Trash2, Plus } from "lucide-react";
 
@@ -243,6 +244,8 @@ export default function ProductsPage({
     initialProduct?.updatedAt ?? null,
   );
   const [showForm, setShowForm] = useState(createMode);
+  const [editorKey, setEditorKey] = useState(0);
+  const leftCreatePageRef = useRef(false);
   const [skuTouched, setSkuTouched] = useState(Boolean(initialProduct?.sku));
   const [categorySearch, setCategorySearch] = useState("");
   const [saving, setSaving] = useState(false);
@@ -804,22 +807,81 @@ export default function ProductsPage({
     }
   }
 
-  function resetForm() {
-    if (createMode) router.push("/products");
+  const clearEditorState = useCallback(() => {
     setError("");
     setFieldErrors({});
     setPendingImages([]);
+    setImages([]);
+    setSimpleInventory(null);
+    setUploadProgress(null);
     setExtra(extraDefaults);
     setForm(initialForm);
+    setCategorySearch("");
     setSkuTouched(false);
     setEditingId(null);
-    setShowForm(false);
-
+    setEditingVersion(null);
     setVariants([]);
     setVariantModal(false);
+    setVariantSearch("");
+    setVariantPrice("");
     setEditingVariantId(null);
+    setEditingVariantStock(null);
+    setVariantForm(initialVariantForm);
+    setVariantInlineError("");
     setVariantError("");
     setVariantSuccess("");
+    setShowForm(true);
+    setEditorKey((value) => value + 1);
+  }, [setError, setVariantError, setVariantSuccess]);
+
+  useEffect(() => {
+    if (!createMode || initialProduct) return;
+    if (leftCreatePageRef.current) {
+      leftCreatePageRef.current = false;
+      clearEditorState();
+    }
+    return () => {
+      leftCreatePageRef.current = true;
+    };
+  }, [createMode, initialProduct, clearEditorState]);
+
+  useEffect(() => {
+    if (!createMode || initialProduct) return;
+    const handleReset = () => {
+      const dirty =
+        !editingId &&
+        (pendingImages.length > 0 ||
+          JSON.stringify({ form, extra }) !== baseline);
+      if (dirty && !window.confirm("Start a new product and discard unsaved changes?")) {
+        return;
+      }
+      clearEditorState();
+      setSuccess("");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+    window.addEventListener("commerce:reset-add-product", handleReset);
+    return () => {
+      window.removeEventListener("commerce:reset-add-product", handleReset);
+    };
+  }, [
+    createMode,
+    initialProduct,
+    editingId,
+    pendingImages.length,
+    form,
+    extra,
+    baseline,
+    clearEditorState,
+    setSuccess,
+  ]);
+
+  function resetForm() {
+    clearEditorState();
+    if (createMode) {
+      router.push("/products");
+      return;
+    }
+    setShowForm(false);
   }
 
   const fieldLabels: Record<string, string> = {
@@ -1202,13 +1264,13 @@ export default function ProductsPage({
           </button>
         ) : (
           canEdit && (
-            <button
-              onClick={() => router.push("/products/add")}
+            <Link
+              href="/products/add"
               className="flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 font-semibold text-white hover:bg-indigo-700"
             >
               <Plus size={18} />
               Add New Product
-            </button>
+            </Link>
           )
         )}
       </div>
@@ -1218,11 +1280,18 @@ export default function ProductsPage({
           You do not have permission to edit products.
         </p>
       )}
-      {showForm && canEdit && (
+      {createMode && role === "" && (
+        <div
+          aria-label="Loading product form"
+          className="h-48 animate-pulse rounded-2xl bg-white dark:bg-[#121A30]"
+        />
+      )}
+      {(createMode || showForm) && canEdit && (
         <form
           id="product-editor"
           onSubmit={saveProduct}
           noValidate
+          autoComplete="off"
           className="product-editor"
         >
           {error && (
@@ -1316,7 +1385,7 @@ export default function ProductsPage({
                     />
                   </label>
                   <ProductRichEditor
-                    key={editingId || "new"}
+                    key={editingId || `new-${editorKey}`}
                     value={form.description}
                     disabled={saving}
                     onChange={(description) =>
@@ -1336,6 +1405,7 @@ export default function ProductsPage({
                   <div className="md:col-span-2 space-y-5">
                     {(!editingId || pendingImages.length > 0) && (
                       <PendingProductImages
+                        key={editingId || `new-${editorKey}`}
                         files={pendingImages}
                         progress={uploadProgress}
                         onChange={setPendingImages}

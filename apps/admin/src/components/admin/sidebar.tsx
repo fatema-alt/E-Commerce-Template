@@ -302,7 +302,17 @@ export function Sidebar({
                           <li key={child.href}>
                             <Link
                               href={child.href}
-                              onClick={onClose}
+                              onClick={() => {
+                                if (
+                                  child.href === "/products/add" &&
+                                  pathname === "/products/add"
+                                ) {
+                                  window.dispatchEvent(
+                                    new CustomEvent("commerce:reset-add-product"),
+                                  );
+                                }
+                                onClose();
+                              }}
                               aria-current={childActive ? "page" : undefined}
                               className={`flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF7900] ${
                                 childActive

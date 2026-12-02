@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import { authenticatedFetch } from "@/lib/authenticated-fetch";
+import { useAdminAuth } from "@/lib/auth-context";
 
 export const API =
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
@@ -36,18 +37,21 @@ export const json = (method: string, body: unknown) => ({
 });
 
 export function useCatalogRole() {
-  const [role, setRole] = useState("");
+  const { user, loading } = useAdminAuth();
+  const [fallbackRole, setFallbackRole] = useState("");
   useEffect(() => {
+    if (user?.role || loading) return;
     let live = true;
     void api<{ user: { role: string } }>("/auth/me")
       .then((result) => {
-        if (live) setRole(result.user.role);
+        if (live) setFallbackRole(result.user.role);
       })
       .catch(() => {});
     return () => {
       live = false;
     };
-  }, []);
+  }, [user?.role, loading]);
+  const role = user?.role ?? fallbackRole;
   return {
     role,
     canEdit: role === "ADMIN" || role === "SUPER_ADMIN",

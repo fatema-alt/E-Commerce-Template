@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Search,
   X,
@@ -51,6 +51,7 @@ export function CommandPalette({
   onClose: () => void;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -94,6 +95,10 @@ export function CommandPalette({
 
   function handleSelect(item: SearchItem) {
     onClose();
+    if (item.href === "/products/add" && pathname === "/products/add") {
+      window.dispatchEvent(new CustomEvent("commerce:reset-add-product"));
+      return;
+    }
     startTransition(() => {
       router.push(item.href);
     });
