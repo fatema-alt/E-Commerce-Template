@@ -118,7 +118,11 @@ type StockMovement = {
   reason: string | null;
   createdAt: string;
 };
-type StockAction = { product: Product; type: "IN" | "OUT" };
+type StockAction = {
+  product: Product;
+  variant?: ProductVariant;
+  type: "IN" | "OUT";
+};
 type FormData = {
   name: string;
   slug: string;
@@ -257,6 +261,11 @@ export default function ProductsPage({
   const [stockReference, setStockReference] = useState("");
   const [stockSaving, setStockSaving] = useState(false);
   const [stockInlineError, setStockInlineError] = useState("");
+  const [simpleInventory, setSimpleInventory] = useState<{
+    quantity: number;
+    reserved: number;
+    lowStockAt: number;
+  } | null>(initialProduct?.inventory ?? null);
   const [historyProduct, setHistoryProduct] = useState<Product | null>(null);
   const [movements, setMovements] = useState<StockMovement[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
@@ -283,6 +292,10 @@ export default function ProductsPage({
   const [variantSearch, setVariantSearch] = useState("");
   const [variantPrice, setVariantPrice] = useState("");
   const [editingVariantId, setEditingVariantId] = useState<string | null>(null);
+  const [editingVariantStock, setEditingVariantStock] = useState<{
+    quantity: number;
+    reserved: number;
+  } | null>(null);
   const [variantForm, setVariantForm] =
     useState<VariantForm>(initialVariantForm);
   const [variantInlineError, setVariantInlineError] = useState("");
@@ -511,6 +524,10 @@ export default function ProductsPage({
     setVariantInlineError("");
     if (variant) {
       setEditingVariantId(variant.id);
+      setEditingVariantStock({
+        quantity: variant.inventory?.quantity ?? 0,
+        reserved: variant.inventory?.reserved ?? 0,
+      });
       setVariantForm({
         isDefault: variant.isDefault,
         barcode: variant.barcode ?? "",
@@ -529,6 +546,7 @@ export default function ProductsPage({
       });
     } else {
       setEditingVariantId(null);
+      setEditingVariantStock(null);
       setVariantForm({ ...initialVariantForm, price: form.price });
     }
     setVariantModal(true);
@@ -538,6 +556,7 @@ export default function ProductsPage({
     if (variantBusy) return;
     setVariantModal(false);
     setEditingVariantId(null);
+    setEditingVariantStock(null);
     setVariantFormError("");
     setVariantInlineError("");
   }
@@ -560,14 +579,16 @@ export default function ProductsPage({
         ? null
         : Number(variantForm.salePrice);
 
+    const minStock = editingVariantId ? (editingVariantStock?.reserved ?? 0) : 0;
     if (
-      !editingVariantId &&
-      (variantForm.stock.trim() === "" ||
-        !Number.isSafeInteger(stock) ||
-        stock < 0)
+      variantForm.stock.trim() === "" ||
+      !Number.isSafeInteger(stock) ||
+      stock < minStock
     )
       return showVariantError(
-        "Opening stock must be a non-negative whole number",
+        editingVariantId
+          ? `Stock quantity must be a whole number of at least ${minStock} (reserved units)`
+          : "Opening stock must be a non-negative whole number",
       );
     if (name.length < 1) return showVariantError("Variant name is required");
     if (!sku) return showVariantError("Variant SKU is required");
@@ -633,6 +654,29 @@ export default function ProductsPage({
       });
       if (!response.ok)
         throw new Error(await readApiError(response, "Failed to save variant"));
+      if (editingVariantId && editingVariantStock) {
+        const delta = stock - editingVariantStock.quantity;
+        if (delta !== 0) {
+          const adjustRes = await authenticatedFetch(
+            `${API}/products/${editingId}/variants/${editingVariantId}/stock-adjustments`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                type: delta > 0 ? "IN" : "OUT",
+                quantity: Math.abs(delta),
+                reason: "Stock updated from variant editor",
+              }),
+            },
+          );
+          if (!adjustRes.ok) {
+            await loadVariants(editingId);
+            throw new Error(
+              await readApiError(adjustRes, "Variant updated, but stock update failed"),
+            );
+          }
+        }
+      }
       setVariantSuccess(
         editingVariantId
           ? "Variant updated successfully"
@@ -640,6 +684,7 @@ export default function ProductsPage({
       );
       setVariantModal(false);
       setEditingVariantId(null);
+      setEditingVariantStock(null);
       await loadVariants(editingId);
     } catch (err) {
       showVariantError(
@@ -882,6 +927,13 @@ export default function ProductsPage({
       // Preserve the saved ID/version so retrying an image never creates another product.
       setEditingId(saved.id);
       setEditingVersion(saved.updatedAt);
+      setSimpleInventory(
+        saved.inventory ?? {
+          quantity: saved.stock ?? Number(form.stock || 0),
+          reserved: 0,
+          lowStockAt: 5,
+        },
+      );
       const remaining = [...pendingImages];
       if (remaining.length)
         setUploadProgress({ done: 0, total: remaining.length });
@@ -977,10 +1029,14 @@ export default function ProductsPage({
       setError(msg);
       return;
     }
-    if (
-      stockAction.type === "OUT" &&
-      quantity > stockAction.product.availableStock
-    ) {
+    const availableStock = stockAction.variant
+      ? Math.max(
+          0,
+          (stockAction.variant.inventory?.quantity ?? 0) -
+            (stockAction.variant.inventory?.reserved ?? 0),
+        )
+      : stockAction.product.availableStock;
+    if (stockAction.type === "OUT" && quantity > availableStock) {
       const msg = "Quantity exceeds available stock";
       setStockInlineError(msg);
       setError(msg);
@@ -991,19 +1047,19 @@ export default function ProductsPage({
     setError("");
     setSuccess("");
     try {
-      const response = await authenticatedFetch(
-        `${API}/products/${stockAction.product.id}/stock-adjustments`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            type: stockAction.type,
-            quantity,
-            reason: stockReason.trim() || undefined,
-            referenceId: stockReference.trim() || undefined,
-          }),
-        },
-      );
+      const endpoint = stockAction.variant
+        ? `${API}/products/${stockAction.product.id}/variants/${stockAction.variant.id}/stock-adjustments`
+        : `${API}/products/${stockAction.product.id}/stock-adjustments`;
+      const response = await authenticatedFetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: stockAction.type,
+          quantity,
+          reason: stockReason.trim() || undefined,
+          referenceId: stockReference.trim() || undefined,
+        }),
+      });
       if (!response.ok)
         throw new Error(
           await readApiError(response, "Stock adjustment failed"),
@@ -1011,6 +1067,19 @@ export default function ProductsPage({
       setSuccess(
         `Stock ${stockAction.type === "IN" ? "increased" : "decreased"} successfully`,
       );
+      if (stockAction.variant) {
+        await loadVariants(stockAction.product.id);
+      } else if (editingId === stockAction.product.id) {
+        const delta = stockAction.type === "IN" ? quantity : -quantity;
+        setSimpleInventory((prev) => ({
+          quantity: Math.max(
+            0,
+            (prev?.quantity ?? Number(form.stock || 0)) + delta,
+          ),
+          reserved: prev?.reserved ?? 0,
+          lowStockAt: prev?.lowStockAt ?? 5,
+        }));
+      }
       setStockAction(null);
       setStockQuantity("1");
       setStockReason("");
@@ -1022,6 +1091,55 @@ export default function ProductsPage({
     } finally {
       setStockSaving(false);
     }
+  }
+
+  function openStockModal(
+    product: Product,
+    type: "IN" | "OUT",
+    variant?: ProductVariant,
+  ) {
+    setStockAction({ product, variant, type });
+    setStockInlineError("");
+    setStockQuantity("1");
+    setStockReason("");
+    setStockReference("");
+  }
+
+  function editedProductForStock(): Product | null {
+    if (!editingId) return null;
+    if (initialProduct && initialProduct.id === editingId) {
+      const qty =
+        simpleInventory?.quantity ??
+        initialProduct.inventory?.quantity ??
+        initialProduct.stock;
+      const reserved =
+        simpleInventory?.reserved ?? initialProduct.inventory?.reserved ?? 0;
+      return {
+        ...initialProduct,
+        stock: qty,
+        availableStock: Math.max(0, qty - reserved),
+        inventory: {
+          quantity: qty,
+          reserved,
+          lowStockAt:
+            simpleInventory?.lowStockAt ??
+            initialProduct.inventory?.lowStockAt ??
+            5,
+        },
+      };
+    }
+    const qty = simpleInventory?.quantity ?? Number(form.stock || 0);
+    const reserved = simpleInventory?.reserved ?? 0;
+    return {
+      id: editingId,
+      name: form.name.trim() || "Product",
+      availableStock: Math.max(0, qty - reserved),
+      inventory: {
+        quantity: qty,
+        reserved,
+        lowStockAt: simpleInventory?.lowStockAt ?? 5,
+      },
+    } as Product;
   }
 
   async function showStockHistory(product: Product) {
@@ -1427,27 +1545,45 @@ export default function ProductsPage({
                   {extra.trackInventory && extra.type === "SIMPLE" && (
                     <label className="space-y-2 text-sm font-medium">
                       Stock Quantity
-                      <input
-                        className={inputClass}
-                        type="number"
-                        min="0"
-                        step="1"
-                        required
-                        disabled={!!editingId}
-                        aria-invalid={!!fieldErrors.stock}
-                        aria-describedby={
-                          fieldErrors.stock
-                            ? "product-error-stock"
-                            : undefined
-                        }
-                        value={form.stock}
-                        onChange={(e) =>
-                          setForm({ ...form, stock: e.target.value })
-                        }
-                      />
+                      <div className="flex items-center gap-2">
+                        <input
+                          className={inputClass}
+                          type="number"
+                          min="0"
+                          step="1"
+                          required
+                          disabled={!!editingId}
+                          aria-invalid={!!fieldErrors.stock}
+                          aria-describedby={
+                            fieldErrors.stock
+                              ? "product-error-stock"
+                              : undefined
+                          }
+                          value={
+                            editingId
+                              ? String(simpleInventory?.quantity ?? form.stock)
+                              : form.stock
+                          }
+                          onChange={(e) =>
+                            setForm({ ...form, stock: e.target.value })
+                          }
+                        />
+                        {editingId && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const current = editedProductForStock();
+                              if (current) openStockModal(current, "IN");
+                            }}
+                            className="shrink-0 rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-medium text-indigo-600 hover:bg-slate-50 dark:border-white/10 dark:text-indigo-400 dark:hover:bg-white/5"
+                          >
+                            Adjust Stock
+                          </button>
+                        )}
+                      </div>
                       <span className="block text-xs font-normal text-slate-500 dark:text-slate-400">
                         {editingId
-                          ? "Use IN/OUT actions in the product table to adjust stock with a reason."
+                          ? "Click Adjust Stock to increase or decrease stock with a movement log."
                           : "Creates an opening inventory movement when saved."}
                       </span>
                       {fieldErrors.stock && (
@@ -1716,7 +1852,25 @@ export default function ProductsPage({
                                             </span>
                                           </td>
                                           <td className="p-3">
-                                            <div className="flex gap-3">
+                                            <div className="flex items-center gap-3">
+                                              <button
+                                                type="button"
+                                                disabled={variantBusy}
+                                                onClick={() => {
+                                                  const current =
+                                                    editedProductForStock();
+                                                  if (current)
+                                                    openStockModal(
+                                                      current,
+                                                      "IN",
+                                                      variant,
+                                                    );
+                                                }}
+                                                className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5"
+                                                aria-label={`Adjust stock for variant ${variant.name}`}
+                                              >
+                                                Adjust Stock
+                                              </button>
                                               <button
                                                 type="button"
                                                 disabled={variantBusy}
@@ -2030,13 +2184,7 @@ export default function ProductsPage({
           revision={revision}
           categories={categories}
           onEdit={(product) => router.push("/products/" + product.id + "/edit")}
-          onStock={(product, type) => {
-            setStockAction({ product, type });
-            setStockInlineError("");
-            setStockQuantity("1");
-            setStockReason("");
-            setStockReference("");
-          }}
+          onStock={(product, type) => openStockModal(product, type)}
           onHistory={(product) => void showStockHistory(product)}
           onDelete={(product) => void deleteProduct(product)}
         />
@@ -2114,22 +2262,26 @@ export default function ProductsPage({
                   }
                 />
               </label>
-              {!editingVariantId && (
-                <label className="block space-y-2 text-sm font-medium">
-                  Opening Stock
-                  <input
-                    className={inputClass}
-                    type="number"
-                    min="0"
-                    step="1"
-                    required
-                    value={variantForm.stock}
-                    onChange={(e) =>
-                      setVariantForm({ ...variantForm, stock: e.target.value })
-                    }
-                  />
-                </label>
-              )}
+              <label className="block space-y-2 text-sm font-medium">
+                {editingVariantId ? "Stock Quantity" : "Opening Stock"}
+                <input
+                  className={inputClass}
+                  type="number"
+                  min={editingVariantId ? (editingVariantStock?.reserved ?? 0) : 0}
+                  step="1"
+                  required
+                  value={variantForm.stock}
+                  onChange={(e) =>
+                    setVariantForm({ ...variantForm, stock: e.target.value })
+                  }
+                />
+                {editingVariantId && editingVariantStock && (
+                  <span className="block text-xs font-normal text-slate-400">
+                    Current: {editingVariantStock.quantity} · Reserved:{" "}
+                    {editingVariantStock.reserved}
+                  </span>
+                )}
+              </label>
             </div>
             <label className="block space-y-2 text-sm font-medium">
               Attributes (JSON)
@@ -2251,12 +2403,39 @@ export default function ProductsPage({
             <div>
               <p className="text-base font-semibold">
                 Stock {stockAction.type} · {stockAction.product.name}
+                {stockAction.variant ? ` (${stockAction.variant.name})` : ""}
               </p>
               <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-                Available: {stockAction.product.availableStock} · Reserved:{" "}
-                {stockAction.product.inventory?.reserved ?? 0}
+                Available:{" "}
+                {stockAction.variant
+                  ? Math.max(
+                      0,
+                      (stockAction.variant.inventory?.quantity ?? 0) -
+                        (stockAction.variant.inventory?.reserved ?? 0),
+                    )
+                  : stockAction.product.availableStock}{" "}
+                · Reserved:{" "}
+                {stockAction.variant
+                  ? (stockAction.variant.inventory?.reserved ?? 0)
+                  : (stockAction.product.inventory?.reserved ?? 0)}
               </p>
             </div>
+            <label className="block space-y-2 text-sm font-medium">
+              Adjustment Type
+              <select
+                className={inputClass}
+                value={stockAction.type}
+                onChange={(e) =>
+                  setStockAction({
+                    ...stockAction,
+                    type: e.target.value as "IN" | "OUT",
+                  })
+                }
+              >
+                <option value="IN">Stock In (+ Add)</option>
+                <option value="OUT">Stock Out (- Remove)</option>
+              </select>
+            </label>
             <label className="block space-y-2 text-sm font-medium">
               Quantity
               <input
